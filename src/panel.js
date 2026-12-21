@@ -176,7 +176,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
     box.append(back,create('h2','',message.subject),create('p','address',message.sender),
       create('p','snippet',message.snippet || 'No preview available.'));
     if (item.alert) box.append(create('p','warning','Possible spam. Verify the sender before following links.'));
-    box.append(create('p','reason',item.reason));
+    box.append(create('p','reason',item.reason + ' · ' + ({keep:'Keep',filter:'Unwanted',review:'Needs review'})[item.suggested]));
     if (item.evidence.length) box.append(create('p','evidence','Category words · ' + item.evidence.join(', ')));
     const label = create('label','','Category');
     const select = create('select');
@@ -187,11 +187,23 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
       select.append(option);
     }
     label.append(select);
+    const remember = create('label','remember');
+    const checkbox = create('input');
+    checkbox.type = 'checkbox';
+    const caption = create('span');
+    remember.append(checkbox,caption);
+    function updateRule() {
+      remember.hidden = !item.ruleCategories.includes(select.value);
+      checkbox.checked = false;
+      caption.textContent = 'Remember my choice for ' + select.value + ' emails from this sender';
+    }
+    select.onchange = updateRule;
+    updateRule();
     const actions = create('div','actions');
     for (const [value,text] of [['keep','Keep'],['filter','Mark unwanted']]) {
-      actions.append(button(text,value,() => save(item.id,select.value,value)));
+      actions.append(button(text,value,() => save(item.id,select.value,value,checkbox.checked)));
     }
-    box.append(label,actions);
+    box.append(label,remember,actions);
     return box;
   }
   function render() {
@@ -228,16 +240,16 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
     if (!res?.ok) throw new Error(res?.error || 'Scan this Gmail tab again.');
     return res.items;
   }
-  async function save(id,category,decision) {
+  async function save(id,category,decision,remember) {
     if (check || busy) return;
     if (!nodes.get(id)?.valid()) { prune(); return; }
     busy = true;
     status.textContent = 'Saving…';
     try {
-      current = await request({type:'TG_REVIEW',id,category,decision});
+      current = await request({type:'TG_REVIEW',id,category,decision,remember});
       selected = null;
       render();
-      status.textContent = 'Review saved on this device';
+      status.textContent = remember ? 'Rule saved · Manage in Learning' : 'Review saved on this device';
       tabs.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
     } catch { status.textContent = 'Could not save. Scan this tab again.'; }
     finally { busy = false; }

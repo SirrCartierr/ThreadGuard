@@ -54,7 +54,7 @@ async function panelRequest(message, sender) {
   }
   if (message.type === 'TG_REVIEW') {
     const row = state.liveMessages.find(item => item.id === message.id);
-    recordReview(state, 'live', row, message.category, message.decision);
+    recordReview(state, 'live', row, message.category, message.decision, message.remember);
     await saveState(state);
   }
   return {items:annotations(state, 'live', state.liveMessages)};

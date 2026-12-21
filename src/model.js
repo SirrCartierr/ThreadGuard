@@ -53,35 +53,79 @@ export function classify(text, model = trainModel()) {
   return { evidence, category: tokens.length ? best.category : 'other', confidence: tokens.length ? confidence : 0, matchedTokens: tokens.length };
 }
 
+// Prefer the address Gmail appended to a display name, even if that name
+// contains another address. Display names alone cannot create category rules.
+const addressPattern = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/u;
 export function senderKey(sender) {
   const value = String(sender || '').trim().toLowerCase();
-  return (value.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/i) || [value])[0];
+  return value.match(/<([^<>]+)>$/)?.[1].trim() || value;
 }
 
-export function analyzeMessage(message, model, preferences = {}, feedback = []) {
+export const RULE_CATEGORIES = ['promotional', 'social'];
+export function ruleAddress(message) {
+  const key = senderKey(message.sender);
+  return message.hasAddress !== false && addressPattern.test(key) ? key : null;
+}
+
+// Check subject lines separately so a coupon in the footer cannot, by itself,
+// turn a receipt into an offer. These phrases never authenticate the sender.
+const receiptSubjects = [
+  /\bpayment (?:receipt|confirmation|received|confirmed|successful)\b/i,
+  /\b(?:order|transfer) confirmation\b/i,
+  /\border(?: #?[\d-]+)? (?:(?:has (?:been )?|is )?(?:confirmed|shipped|delivered|out for delivery|on its way))\b/i,
+  /\b(?:your receipt|receipt (?:for|from)|your invoice is ready)\b/i,
+  /\b(?:resit (?:bayaran|pembayaran|pembelian)|pengesahan (?:pesanan|bayaran|pembayaran))\b/i,
+  /\b(?:pesanan|pembayaran)(?: anda)? (?:telah |sudah )?(?:diterima|berjaya|dihantar|disahkan)\b/i
+];
+const security = /\b(?:verification code|one[- ]time (?:passcode|password|code)|security alert|(?:new|unusual) sign[- ]in|kod (?:pengesahan|keselamatan)|amaran keselamatan|otp)\b/i;
+
+export function analyzeMessage(message, model, preferences = {}, feedback = [], rules = []) {
   const text = `${message.subject || ''} ${message.snippet || ''}`;
   const prediction = classify(text, model);
   const key = senderKey(message.sender);
+  const address = ruleAddress(message);
   const correction = feedback.find(f => f.id === message.id);
-  const choice = Object.hasOwn(preferences, key) ? preferences[key] : null;
   const alert = spamAlert(text);
-  const category = correction?.category || prediction.category;
-  // A shop can send both offers and receipts from the same address.
-  const preference = choice === 'filter' && ['important','transactional'].includes(category) ? null : choice;
-  const decision = correction?.decision || preference || null;
-  const related = !decision && feedback.filter(item => item.sender === key && item.category === category);
-  const latest = related && related.at(-1)?.decision;
-  const learned = latest && related.length >= 2 && related.slice(-2).every(item => item.decision === latest) ? latest : null;
-  // Explicit message reviews win. A sender rule must never silently dismiss a spam alert.
+  const spam = prediction.category === 'spam';
+  const sensitive = security.test(message.subject);
+  const isReceipt = receiptSubjects.some(pattern => pattern.test(message.subject));
+  const context = sensitive ? 'important' : isReceipt ? 'transactional' : null;
+  const category = correction?.category || (spam ? 'spam' : context || prediction.category);
   const uncertain = prediction.confidence < 0.45 || prediction.matchedTokens < 2;
-  const defaultReview = uncertain || ['spam', 'promotional', 'social'].includes(category);
-  const needsCheck = alert || category === 'spam';
-  const suggested = correction?.decision || (needsCheck ? 'review' : preference ||
-    (learned === 'filter' ? 'review' : learned) || (defaultReview ? 'review' : 'keep'));
-  const reason = correction ? 'Your feedback' : alert ? 'Potential spam' :
-    category === 'spam' ? 'Spam category match' : preference ? 'Sender preference' :
-    learned ? 'Based on your last two similar reviews' : uncertain ? 'Limited matching text' : 'Local category model';
+  const ruleCategories = address && !alert && !spam && !context ? RULE_CATEGORIES : [];
+  let decision = null;
+  let suggested = 'review';
+  let reason;
+  if (correction) {
+    decision = suggested = correction.decision;
+    reason = 'Your feedback';
+  } else if (alert || spam) {
+    reason = alert ? 'Potential spam' : 'Spam category match';
+  } else if (sensitive) {
+    reason = 'Security-related subject · verify the sender';
+  } else if (isReceipt) {
+    suggested = 'keep';
+    reason = 'Payment or order update in subject';
+  } else if (uncertain) {
+    reason = 'Limited matching text';
+  } else {
+    const rule = ruleCategories.includes(category) &&
+      rules.find(r => r.sender === address && r.category === category);
+    const choice = Object.hasOwn(preferences, key) ? preferences[key] : null;
+    const protect = ['important','transactional'].includes(category);
+    const preference = choice === 'filter' && protect ? null : choice;
+    if (rule || preference) {
+      decision = suggested = rule ? rule.decision : preference;
+      reason = rule ? 'Your ' + category + ' rule for this sender' : 'Sender preference';
+    } else {
+      const last = feedback.filter(f => f.sender === key && f.category === category).slice(-2);
+      const learned = last.length === 2 && last[0].decision === last[1].decision && last[0].decision;
+      const needsReview = learned ? learned === 'filter' : ['promotional','social'].includes(category);
+      suggested = needsReview ? 'review' : 'keep';
+      reason = learned ? 'Based on your last two similar reviews' : 'Local category model';
+    }
+  }
   return { ...message, category, confidence: prediction.confidence, matchedTokens: prediction.matchedTokens,
-    decision: needsCheck && !correction ? null : decision, suggested, modelCategory: prediction.category,
-    alert, reason, evidence: correction ? [] : prediction.evidence };
+    decision, suggested, modelCategory: prediction.category, alert, reason, ruleCategories,
+    evidence: correction || category !== prediction.category ? [] : prediction.evidence };
 }

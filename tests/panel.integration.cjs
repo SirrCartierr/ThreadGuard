@@ -131,3 +131,26 @@ test('compatibility check returns only aggregate measurements and preserves exis
   assert.equal(f.listeners.size,0);
   assert.equal(f.w.__tgRows,undefined);
 });
+
+test('the Gmail sidebar can save a scoped rule and reset the checkbox on category changes', async t=>{
+  const f = await fixture(t);
+  f.badge(0).click();
+  const one = selector => f.ui().querySelector(selector);
+  assert.equal(one('.remember').hidden, false);
+  one('.remember input').click();
+  const select = one('select');
+  select.value = 'important';
+  select.dispatchEvent(new f.w.Event('change'));
+  assert.equal(one('.remember').hidden, true);
+  assert.equal(one('.remember input').checked, false);
+  select.value = 'promotional';
+  select.dispatchEvent(new f.w.Event('change'));
+  one('.remember input').click();
+  one('.filter').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(f.state().rules.live, [{sender:'test@example.org',category:'promotional',decision:'filter'}]);
+  assert.equal(f.badge(4).textContent, 'Unwanted');
+  assert.equal(f.badge(5).textContent, 'Transactional');
+  f.badge(2).click();
+  assert.equal(one('.remember').hidden, true);
+});

@@ -224,3 +224,8 @@ option{background:#1e1923}
 #selected-lists{margin-right:auto;color:var(--muted);font-size:12px}
 .sender-info>span:last-child{white-space:normal}
 @media(max-width:760px){.sender-row:has(.list-choice){flex-wrap:wrap}.sender-row:has(.list-choice) .sender-info{flex-basis:80%}.sender-row:has(.list-choice) select{flex:auto;width:auto}}
+
+.remember:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:14px 0 0;color:#f1e9f4;font-size:13px;line-height:1.45;overflow-wrap:anywhere;cursor:pointer;border:1px solid #ffffff21;border-radius:14px;background:linear-gradient(115deg,#ffffff0f,#ffffff04);box-shadow:inset 0 1px #ffffff0a}
+.remember input{flex:none;margin:2px 0 0;width:16px;height:16px;accent-color:#e43c58;cursor:pointer}
+.saved-rule .sender-info strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){.saved-rule{flex-wrap:wrap}.saved-rule .sender-info{flex-basis:100%}.saved-rule select{width:100%}}

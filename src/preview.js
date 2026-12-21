@@ -21,9 +21,9 @@ for (const message of rows) {
   samples.append(row);
   handles.set(message.id,{row,anchor,message,valid:()=>anchor.isConnected});
 }
-async function request({id,category,decision}) {
+async function request({id,category,decision,remember}) {
   const state = await loadState();
-  recordReview(state,'demo',rows.find(row => row.id === id),category,decision);
+  recordReview(state,'demo',rows.find(row => row.id === id),category,decision,remember);
   await saveState(state);
   return {ok:true,items:annotations(state,'demo',rows)};
 }

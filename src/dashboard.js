@@ -1,7 +1,7 @@
 import { subscriptionGroups, applyPreferences } from './subscriptions.js';
 import { SEED_COUNT } from './seeds.js';
 import { SPAM_DATA } from './weights.js';
-import { reviewRows, recordReview } from './review.js';
+import { reviewRows, recordReview, setRule } from './review.js';
 import { CATEGORIES, senderKey } from './model.js';
 import { demoMessages } from './demo.js';
 import { loadState, saveState, initialState } from './store.js';
@@ -146,10 +146,23 @@ async function setPreferences(keys, choice) {
   render();
   toast(keys.length === 1 ? 'Sender preference saved.' : 'Saved preferences for '+keys.length+' senders.');
 }
+function ruleList() {
+  const rules = state.rules?.[state.mode] || [];
+  return `<section class="panel full-panel"><div class="panel-heading"><div><h2>Category rules</h2><p>These override sender preferences. Individual reviews always take priority.</p></div></div>
+    ${rules.map(r => `<div class="sender-row saved-rule">
+      <div class="sender-info"><strong>${esc(r.sender)}</strong><span>${esc(labels[r.category])} only</span></div>
+      <select data-rule="${esc(r.sender)}" data-category="${esc(r.category)}" aria-label="Action for ${esc(r.category)} mail from ${esc(r.sender)}">
+        <option value="keep" ${r.decision === 'keep' ? 'selected' : ''}>Keep</option>
+        <option value="filter" ${r.decision === 'filter' ? 'selected' : ''}>Mark unwanted</option>
+        <option value="">Remove rule</option>
+      </select></div>`).join('') || '<p class="empty">To add a rule, open a promotional or social email and select “Remember my choice” before saving.</p>'}
+    </section>`;
+}
 function learning() {
   const feedback = scopeFeedback();
   return `<div class="page-title"><div><div class="eyebrow">LOCAL MODEL</div><h1>Learning</h1><p>See how your corrections shape the local classifier.</p></div></div>
     <div class="stats-grid learning-stats">${statCard('brain', 'Spam detector', SPAM_DATA.training.toLocaleString('en-US'), 'Historical training emails', 'violet')}${statCard('check', 'Your corrections', feedback.length, 'In this workspace', 'neutral')}</div>
+    ${ruleList()}
     <section class="panel full-panel"><div class="panel-heading"><div><h2>Recent corrections</h2><p>Open an email in review to change its category or preference.</p></div><button class="text-button" data-page="inbox">Review emails ${icon('arrow', 16)}</button></div>
     ${feedback.slice().reverse().map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div></div>`).join('') || '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>'}
     <p class="panel-note">The spam detector runs on this device. A separate category model learns from ${SEED_COUNT} English and Malay examples and your reviews. Your corrections stay in this workspace and never retrain the shared detector.</p></section>`;
@@ -157,7 +170,7 @@ function learning() {
 function settings() {
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE CONTROLS</div><h1>Settings</h1><p>Manage your workspace and local data.</p></div></div>
     <section class="panel full-panel settings-panel"><h2>Workspace</h2><p>Choose which data to display. Demo and Gmail feedback are stored separately.</p><div class="setting-actions"><button class="button ${state.mode === 'demo' ? 'primary' : 'secondary'}" data-mode="demo">Demo data</button><button class="button ${state.mode === 'live' ? 'primary' : 'secondary'}" data-mode="live" ${isExtension ? '' : 'disabled title="Requires the Chrome extension"'}>Gmail scans</button></div></section>
-    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>ThreadGuard stores scanned senders, subjects, snippets and feedback in local browser storage. Gmail is read only when you request a scan. Only the latest scanned list is retained. Feedback and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
+    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>ThreadGuard stores scanned senders, subjects, snippets and feedback in local browser storage. Gmail is read only when you request a scan. Only the latest scanned list is retained. Feedback, category rules and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
 }
 function render() {
   rebuild(); renderChrome();
@@ -174,8 +187,18 @@ function showReview(id) {
     ${m.alert ? '<p class="alert-copy">The preview resembles historical spam. Check the sender independently before following links. A category or sender preference cannot verify an email.</p>' : ''}
     ${m.evidence.length ? `<p class="evidence">Words supporting the category · ${m.evidence.map(esc).join(', ')}</p>` : ''}
     <label class="field-label">Correct category<select name="category">${CATEGORIES.map(c => `<option value="${c}" ${c === m.category ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></label>
+    <label class="remember" hidden><input type="checkbox" name="remember"><span>Remember my choice for <strong></strong> emails from ${esc(senderKey(m.sender))}</span></label>
     <p class="panel-note">Saving a review updates ThreadGuard locally. Gmail messages remain unchanged.</p>
     <div class="dialog-actions"><button type="submit" class="button secondary" name="decision" value="keep">${icon('check', 17)}Keep</button><button type="submit" class="button primary" name="decision" value="filter">${icon('filter', 17)}Mark unwanted</button></div></form>`;
+  const category = dialog.querySelector('select');
+  const remember = dialog.querySelector('.remember');
+  function updateRule() {
+    remember.hidden = !m.ruleCategories.includes(category.value);
+    remember.querySelector('input').checked = false;
+    remember.querySelector('strong').textContent = category.value;
+  }
+  category.onchange = updateRule;
+  updateRule();
   dialog.showModal();
 }
 function scan() {
@@ -205,7 +228,7 @@ document.addEventListener('click', async event => {
       case 'scan': await scan(); break;
       case 'close': $('#review-dialog').close(); break;
       case 'reset':
-        if (confirm('Clear all ThreadGuard scans, preferences and feedback on this device? Gmail will be unchanged.')) {
+        if (confirm('Clear all ThreadGuard scans, rules, preferences and feedback on this device? Gmail will be unchanged.')) {
           state = initialState(); await persist(); render(); toast('Local data cleared.');
         } break;
       case 'export': {
@@ -223,6 +246,16 @@ document.addEventListener('change', async event => {
     updateSelection();
   }
   if (el.classList.contains('list-choice')) updateSelection();
+  if (el.dataset.rule) {
+    const next = structuredClone(state);
+    try {
+      setRule(next, state.mode, el.dataset.rule, el.dataset.category, el.value || null);
+      await saveState(next);
+      state = next;
+      toast(el.value ? 'Rule updated.' : 'Rule removed. Individual reviews are unchanged.');
+    } catch (error) { toast(error.message || 'Unable to save rule.'); }
+    render();
+  }
   if (el.dataset.sender) {
     try { await setPreferences([el.dataset.sender],el.value); }
     catch (error) { toast(error.message || 'Unable to save preference.'); }
@@ -241,8 +274,16 @@ document.addEventListener('submit', async event => {
   const category = new FormData(event.target).get('category');
   const decision = event.submitter?.value || 'keep';
   if (!CATEGORIES.includes(category) || !['keep', 'filter'].includes(decision)) return;
-  recordReview(state, state.mode, activeReview, category, decision);
-  try { await persist(); $('#review-dialog').close(); render(); toast('Review saved. Local model updated.'); }
+  const remember = event.target.elements.remember.checked;
+  const next = structuredClone(state);
+  try {
+    recordReview(next, state.mode, activeReview, category, decision, remember);
+    await saveState(next);
+    state = next;
+    $('#review-dialog').close();
+    render();
+    toast(remember ? 'Review and rule saved. Manage rules in Learning.' : 'Review saved. Local model updated.');
+  }
   catch (error) { toast(error.message || 'Unable to save review.'); }
 });
 render();

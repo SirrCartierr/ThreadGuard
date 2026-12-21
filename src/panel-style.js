@@ -38,6 +38,8 @@ p{margin:8px 0}
 .snippet,.detail .warning{padding:14px;font-size:13px}
 .snippet{border:1px solid #ffffff19;border-radius:14px;background:#08040f58;margin:16px 0}
 label{display:block;font-size:12px;margin:16px 0 6px}
+.remember:not([hidden]){display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:14px 0 0;color:#f1e9f4;font-size:13px;line-height:1.45;overflow-wrap:anywhere;cursor:pointer;border:1px solid #ffffff21;border-radius:14px;background:linear-gradient(115deg,#ffffff0f,#ffffff04);box-shadow:inset 0 1px #ffffff0a}
+.remember input{flex:none;margin:2px 0 0;width:16px;height:16px;accent-color:#e43c58;cursor:pointer}
 select,.keep{background:#ffffff10;border:1px solid #ffffff26}
 select{width:100%;display:block;margin-top:6px;padding:10px 12px;border-radius:12px;font-size:14px}
 option{background:#201b27}

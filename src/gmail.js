@@ -26,7 +26,7 @@
     const id = `gmail-${threadId ? hash(threadId) : hash(sender + '|' + subject + '|' + snippet)}`;
     // Gmail uses distinct row classes. Unknown layouts should stay unknown.
     const unread = row.classList?.contains('zE') ? true : row.classList?.contains('yO') ? false : null;
-    const message = { id, sender, subject, snippet, unread, receivedAt: Date.now() };
+    const message = { id, sender, subject, snippet, hasAddress: Boolean(address), unread, receivedAt: Date.now() };
     messages.push(message);
     handles.set(id, {anchor, row, message, valid: () =>
       anchor.isConnected && readThreadId() === threadId && row.querySelector('.bog') === anchor &&
