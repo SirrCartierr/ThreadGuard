@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThreadGuard</title><link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+<header><div id="brand" class="brand"></div><button id="settings" aria-label="Open settings"></button></header>
+<main>
+<section class="mini-hero">
+  <div class="hero-label" id="mode"></div>
+  <div class="mini-count"><strong id="count">–</strong> need review</div>
+  <div id="summary"></div>
+  <div id="emblem" aria-hidden="true"></div>
+</section>
+<p id="note" role="status">Scan up to 200 rows in the current Gmail list. The latest scan and your feedback stay on this device.</p>
+<button class="button primary" id="scan">Scan this Gmail tab</button>
+<button class="button secondary" id="review">Review emails</button>
+</main>
+<footer><span id="local"></span><button class="text-button" id="dashboard">Dashboard</button></footer>
+<script type="module" src="src/popup.js"></script>
+</body></html>

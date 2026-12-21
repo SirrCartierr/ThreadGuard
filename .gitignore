@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.zip
+*.eml
+*.mbox
+*.jsonl
+*.tar.bz2
+*.env
+.env*
+threadguard-local-data*.json
+training/data/
+dist/
