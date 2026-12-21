@@ -1,0 +1,117 @@
+// Optional DOM integration checks. See README for the test-only dependency.
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { readFileSync } = require('node:fs');
+const { JSDOM } = require('jsdom');
+
+async function fixture(t) {
+  const url = 'https://mail.google.com/mail/u/0/#inbox';
+  const dom = new JSDOM('<body></body>', {url,runScripts:'outside-only'});
+  const w = dom.window;
+  const rows = (await import('../src/demo.js')).demoMessages();
+  const listeners = new Set();
+  const roots = new Map();
+  const attach = w.Element.prototype.attachShadow;
+  w.Element.prototype.attachShadow = function(options) {
+    const root = attach.call(this,options);
+    roots.set(this,root);
+    return root;
+  };
+  w.Element.prototype.getClientRects = () => [{}];
+  for (const [i, mail] of rows.entries()) {
+    const node = w.document.createElement('div');
+    node.className = 'zA';
+    node.setAttribute('data-legacy-thread-id', String(i));
+    node.innerHTML = '<span email="test@example.org"></span><span class="bog"></span><span class="y2"></span>';
+    node.children[0].textContent = mail.sender;
+    node.children[1].textContent = mail.subject;
+    node.children[2].textContent = mail.snippet;
+    w.document.body.append(node);
+  }
+  const source = readFileSync('src/gmail.js','utf8');
+  let onMessage;
+  let saved = {};
+  const sender = {url,tab:{id:21},frameId:0};
+  const send = (msg,from=sender) => new Promise(resolve => onMessage(msg,from,resolve));
+  w.chrome = global.chrome = {
+    storage:{
+      local:{get:async()=>structuredClone(saved),set:async data=>{
+        saved = structuredClone(data);
+        for(const listener of listeners) listener({'threadguard.v1':{newValue:saved['threadguard.v1']}},'local');
+      }},
+      onChanged:{addListener:fn=>listeners.add(fn),removeListener:fn=>listeners.delete(fn)}
+    },
+    tabs:{query:async()=>[{url,id:21}]},
+    scripting:{executeScript:async injection=>{
+      if (injection.files) return [{documentId:'abc',result:w.eval(source)}];
+      assert.deepEqual(injection.target.documentIds,['abc']);
+      // Recreate Chrome's function serialization instead of retaining module scope.
+      const fn = w.eval('(' + injection.func.toString() + ')');
+      return [{result:fn(...structuredClone(injection.args))}];
+    }},
+    runtime:{onMessage:{addListener:fn=>{onMessage=fn}},sendMessage:send}
+  };
+  t.after(()=>{ w.__tgPanel?.dispose(); w.close(); delete global.chrome; });
+  await import('../src/background.js?test='+encodeURIComponent(t.name));
+  const scan = () => send({type:'THREADGUARD_SCAN'}, {});
+  const result = await scan();
+  assert.equal(result.ok,true,result.error);
+  assert.equal(result.mounted,true);
+  return {w,scan,send,sender,listeners,state:()=>saved['threadguard.v1'],
+    ui:()=>roots.get(w.document.body.lastElementChild),
+    badge:i=>roots.get(w.document.querySelectorAll('.bog')[i].previousSibling)?.querySelector('button')};
+}
+
+test('badges, quick filters, preview, decision and cleanup operate on the same scan', async t=>{
+  const f = await fixture(t);
+  const panel = f.ui();
+  const one = s=>panel.querySelector(s);
+  assert.ok(one('aside').hidden);
+  one('.bar').click();
+  assert.equal(panel.querySelectorAll('.message').length,10);
+  panel.querySelectorAll('.tab')[2].click();
+  assert.equal(panel.querySelectorAll('.message').length,1);
+  assert.ok(one('.message').textContent.includes('cash prize'));
+  one('.toggle').click();
+  assert.equal(f.badge(0).hidden,true);
+  one('.toggle').click();
+  let opened=0;
+  f.w.document.body.addEventListener('click',()=>opened++);
+  f.badge(0).click();
+  assert.equal(opened,0);
+  assert.match(one('h2').textContent,/Midnight/);
+  one('select').value='other';
+  one('.filter').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.state().feedback[0].category,'other');
+  assert.equal(f.state().feedback[0].mode,'live');
+  assert.equal(f.badge(0).textContent,'Unwanted');
+  one('header .exit').click();
+  assert.equal(f.listeners.size,0);
+  assert.equal(f.w.document.body.children.length,10);
+  assert.equal(f.w.document.querySelector('.zA').children.length,3);
+});
+test('rescan removes old UI and rejects stale or cross-tab decisions', async t=>{
+  const f=await fixture(t);
+  const msg={type:'TG_REVIEW',id:f.state().liveMessages[0].id,scanId:f.state().scanId,category:'important',decision:'keep'};
+  assert.equal((await f.send(msg,{...f.sender,tab:{id:12}})).ok,false);
+  assert.equal((await f.send({...msg,category:'unrecognised'})).ok,false);
+  const old=f.ui();
+  await f.scan();
+  assert.equal(old.host.isConnected,false);
+  assert.equal((await f.send(msg)).ok,false);
+  assert.equal(f.state().feedback.length,0);
+  assert.equal(f.listeners.size,1);
+});
+test('discard reused rows and unmount on Gmail navigation',async t=>{
+  const f=await fixture(t);
+  const subject=f.w.document.querySelector('.bog');
+  const badge=subject.previousSibling;
+  subject.parentElement.setAttribute('data-legacy-thread-id','changed');
+  await new Promise(resolve=>setTimeout(resolve,200));
+  assert.equal(badge.isConnected,false);
+  const host=f.ui().host;
+  f.w.dispatchEvent(new f.w.Event('hashchange'));
+  assert.equal(host.isConnected,false);
+  assert.equal(f.listeners.size,0);
+});

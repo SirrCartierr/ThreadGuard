@@ -1,5 +1,5 @@
 import { loadState } from './store.js';
-import { analyzeMessage, trainModel } from './model.js';
+import { reviewRows } from './review.js';
 import { demoMessages } from './demo.js';
 import { icon, spider } from './icons.js';
 
@@ -18,9 +18,7 @@ el('review').onclick = () => open('review');
 async function renderPopup() {
   const state = await loadState();
   const demo = state.mode === 'demo';
-  const feedback = state.feedback.filter(f => f.mode === state.mode);
-  const model = trainModel(feedback);
-  const rows = (demo ? demoMessages() : state.liveMessages).map(m => analyzeMessage(m, model, state.preferences[state.mode], feedback));
+  const rows = reviewRows(state,state.mode,demo ? demoMessages() : state.liveMessages);
   const pending = rows.filter(m => m.suggested === 'review').length;
   el('mode').textContent = demo ? 'DEMO INBOX' : 'LATEST GMAIL SCAN';
   el('count').textContent = pending;
@@ -34,7 +32,7 @@ el('scan').onclick = async () => {
     const result = await chrome.runtime.sendMessage({type:'THREADGUARD_SCAN'});
     if (!result?.ok) throw new Error(result?.error || 'Could not scan this tab.');
     await renderPopup();
-    el('note').textContent = 'Scanned ' + result.count + ' rows. Review your results below. Gmail is unchanged.';
+    el('note').textContent = 'Scanned ' + result.count + ' rows. ' + (result.mounted ? 'Close this popup to try the badges and sidebar in Gmail.' : 'Open Review emails below. The Gmail overlay was unavailable.');
   } catch (e) { el('note').textContent = e.message; }
   finally { el('scan').disabled = false; }
 };

@@ -1,6 +1,7 @@
 import { SEED_COUNT } from './seeds.js';
 import { SPAM_DATA } from './weights.js';
-import { CATEGORIES, trainModel, analyzeMessage, senderKey } from './model.js';
+import { reviewRows, recordReview } from './review.js';
+import { CATEGORIES, senderKey } from './model.js';
 import { demoMessages } from './demo.js';
 import { loadState, saveState, initialState } from './store.js';
 import { icon, spider } from './icons.js';
@@ -27,10 +28,8 @@ function toast(message) {
 }
 function scopeFeedback() { return state.feedback.filter(f => f.mode === state.mode); }
 function rebuild() {
-  const feedback = scopeFeedback();
-  const model = trainModel(feedback);
   const raw = state.mode === 'demo' ? sample : state.liveMessages;
-  messages = raw.map(m => analyzeMessage(m, model, state.preferences[state.mode] || {}, feedback));
+  messages = reviewRows(state, state.mode, raw);
 }
 function senderName(sender) { return String(sender || 'Unknown sender').replace(/\s*<[^>]+>\s*$/, '').trim() || senderKey(sender); }
 function initials(sender) { return senderName(sender).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(s => s[0]).join('').toUpperCase() || '?'; }
@@ -74,7 +73,7 @@ function webArt() {
   return `<div class="web-art" aria-hidden="true"><svg viewBox="0 0 332 216" class="web-lines" fill="none" stroke="currentColor" stroke-width=".8">${lines}</svg><div class="hero-spider">${spider(94)}</div></div>`;
 }
 function actionButtons() {
-  return `<button class="button primary" data-action="scan">${icon('scan', 18)}How to scan</button><button class="button secondary" data-page="inbox" data-queue="pending">Review emails ${icon('arrow', 17)}</button>`;
+  return `${state.mode === 'demo' ? '<a class="button primary" href="preview.html">Try inbox sidebar</a>' : '<button class="button primary" data-action="scan">How to scan</button>'}<button class="button secondary" data-page="inbox" data-queue="pending">Review emails ${icon('arrow', 17)}</button>`;
 }
 function statCard(symbol, title, value, detail, tone) {
   return `<div class="stat-card"><div class="stat-top"><span>${esc(title)}</span><span class="stat-icon ${tone}">${icon(symbol, 19)}</span></div><strong>${value}</strong><small>${esc(detail)}</small></div>`;
@@ -97,7 +96,7 @@ function overview() {
   const spam = messages.filter(m => m.alert).length;
   const senders = new Set(messages.map(m => senderKey(m.sender))).size;
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Overview</h1></div><span class="date-label">${icon('clock', 16)}${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())}</span></div>
-    <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready for your first scan'}</h2><p>${state.mode === 'demo' ? 'Try the sample inbox. Your reviews teach ThreadGuard which messages matter to you.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse your first list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
+    <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready for your first scan'}</h2><p>${state.mode === 'demo' ? 'Try the sidebar with sample messages or review the queue here.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse your first list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
     <div class="stats-grid">${statCard('mail', 'Emails analysed', messages.length, state.mode === 'demo' ? 'Sample messages' : 'Saved scan results', 'neutral')}${statCard('filter', 'Needs review', review, 'Suggested for review', 'amber')}${statCard('alert', 'Potential spam', spam, 'Local spam alerts', 'red')}${statCard('repeat', 'Senders detected', senders, 'Unique senders', 'violet')}</div>
     <div class="overview-grid"><section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent emails</h2><p>${state.mode === 'demo' ? 'Sample inbox activity' : 'Most recently scanned'}</p></div><button class="text-button" data-page="inbox">View all ${icon('arrow', 16)}</button></div><div class="mail-list">${messages.slice(0, 6).map(row).join('') || '<p class="empty">Scan Gmail to see messages here.</p>'}</div></section>${mixPanel()}</div>`;
 }
@@ -158,7 +157,7 @@ function scan() {
   dialog.innerHTML = `<div class="guide"><div class="dialog-heading"><h2 id="dialog-title">Scan a Gmail list</h2><button class="close-button" data-action="close" aria-label="Close">×</button></div>
     <ol><li>Open Gmail in Chrome and choose the inbox or label you want to scan.</li>
     <li>Click the ThreadGuard extension in Chrome’s toolbar.</li>
-    <li>Choose <strong>Scan this Gmail tab</strong>, then <strong>Review emails</strong>.</li></ol>
+    <li>Choose <strong>Scan this Gmail tab</strong>, then select a badge or the floating ThreadGuard toolbar in Gmail.</li></ol>
     <p class="panel-note">ThreadGuard reads up to 200 loaded rows. The new list replaces the last scan on this device. Your feedback stays saved.</p>
     ${isExtension ? '<a href="https://mail.google.com/mail/" class="button primary" target="_blank" rel="noopener noreferrer">Open Gmail</a>' : '<p>Install the Chrome extension to use this feature. This preview uses sample data.</p>'}</div>`;
   dialog.showModal();
@@ -208,10 +207,7 @@ document.addEventListener('submit', async event => {
   const category = new FormData(event.target).get('category');
   const decision = event.submitter?.value || 'keep';
   if (!CATEGORIES.includes(category) || !['keep', 'filter'].includes(decision)) return;
-  const item = { id: activeReview.id, mode: state.mode, category, decision, sender: senderKey(activeReview.sender), subject: activeReview.subject,
-    text: `${activeReview.subject} ${activeReview.snippet || ''}`.slice(0, 700), savedAt: Date.now() };
-  state.feedback = state.feedback.filter(f => !(f.id === item.id && f.mode === item.mode));
-  state.feedback.push(item); state.feedback = state.feedback.slice(-1000);
+  recordReview(state, state.mode, activeReview, category, decision);
   try { await persist(); $('#review-dialog').close(); render(); toast('Review saved. Local model updated.'); }
   catch (error) { toast(error.message || 'Unable to save review.'); }
 });
@@ -226,3 +222,8 @@ if (isExtension) {
     render();
   });
 }
+
+// Returning via browser history may restore the dashboard from the back/forward cache.
+window.addEventListener('pageshow', async event => {
+  if (event.persisted) { state = await loadState(); render(); }
+});
