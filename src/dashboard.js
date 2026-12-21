@@ -1,3 +1,5 @@
+import { SEED_COUNT } from './seeds.js';
+import { SPAM_DATA } from './weights.js';
 import { CATEGORIES, trainModel, analyzeMessage, senderKey } from './model.js';
 import { demoMessages } from './demo.js';
 import { loadState, saveState, initialState } from './store.js';
@@ -79,7 +81,7 @@ function statCard(symbol, title, value, detail, tone) {
 }
 function row(m) {
   const name = senderName(m.sender);
-  return `<button class="mail-row" data-review="${esc(m.id)}"><span class="avatar ${esc(m.category)}">${esc(initials(m.sender))}</span><span class="mail-info"><strong>${esc(name)}</strong><span>${esc(m.subject)}</span></span><span class="row-chip">${m.decision ? '<span class="choice">' + (m.decision === 'filter' ? 'Unwanted' : 'Kept') + '</span>' : chip(m.category)}</span><span class="row-time">${displayTime(m.receivedAt)}</span><span class="row-arrow">${icon('arrow', 16)}</span></button>`;
+  return `<button class="mail-row" data-review="${esc(m.id)}"><span class="avatar ${esc(m.category)}">${esc(initials(m.sender))}</span><span class="mail-info"><strong>${esc(name)}</strong><span>${esc(m.subject)}</span></span><span class="row-chip">${m.alert && !m.decision ? '<span class="chip spam">Spam alert</span>' : m.decision ? '<span class="choice">' + (m.decision === 'filter' ? 'Unwanted' : 'Kept') + '</span>' : chip(m.category)}</span><span class="row-time">${displayTime(m.receivedAt)}</span><span class="row-arrow">${icon('arrow', 16)}</span></button>`;
 }
 function mixPanel() {
   const counts = Object.fromEntries(CATEGORIES.map(c => [c, messages.filter(m => m.category === c).length]));
@@ -92,25 +94,25 @@ function mixPanel() {
 }
 function overview() {
   const review = messages.filter(m => m.suggested === 'review').length;
-  const spam = messages.filter(m => m.category === 'spam').length;
+  const spam = messages.filter(m => m.alert).length;
   const senders = new Set(messages.map(m => senderKey(m.sender))).size;
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Overview</h1></div><span class="date-label">${icon('clock', 16)}${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())}</span></div>
     <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready for your first scan'}</h2><p>${state.mode === 'demo' ? 'Try the sample inbox. Your reviews teach ThreadGuard which messages matter to you.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse your first list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
-    <div class="stats-grid">${statCard('mail', 'Emails analysed', messages.length, state.mode === 'demo' ? 'Sample messages' : 'Saved scan results', 'neutral')}${statCard('filter', 'Needs review', review, 'Suggested for review', 'amber')}${statCard('alert', 'Potential spam', spam, 'Model classifications', 'red')}${statCard('repeat', 'Senders detected', senders, 'Unique senders', 'violet')}</div>
+    <div class="stats-grid">${statCard('mail', 'Emails analysed', messages.length, state.mode === 'demo' ? 'Sample messages' : 'Saved scan results', 'neutral')}${statCard('filter', 'Needs review', review, 'Suggested for review', 'amber')}${statCard('alert', 'Potential spam', spam, 'Local spam alerts', 'red')}${statCard('repeat', 'Senders detected', senders, 'Unique senders', 'violet')}</div>
     <div class="overview-grid"><section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent emails</h2><p>${state.mode === 'demo' ? 'Sample inbox activity' : 'Most recently scanned'}</p></div><button class="text-button" data-page="inbox">View all ${icon('arrow', 16)}</button></div><div class="mail-list">${messages.slice(0, 6).map(row).join('') || '<p class="empty">Scan Gmail to see messages here.</p>'}</div></section>${mixPanel()}</div>`;
 }
 function filteredMessages() {
-  return messages.filter(m => (filter === 'all' || (['review','filter','keep'].includes(filter) ? m.suggested === filter : m.category === filter)) &&
+  return messages.filter(m => (filter === 'all' || (filter === 'alerts' ? m.alert : ['review','filter','keep'].includes(filter) ? m.suggested === filter : m.category === filter)) &&
     `${m.sender} ${m.subject} ${m.snippet}`.toLowerCase().includes(query.toLowerCase()));
 }
 function inbox() {
   const list = filteredMessages();
   return `<div class="page-title"><div><div class="eyebrow">MESSAGE WORKSPACE</div><h1>Email review</h1><p>Inspect predictions and teach ThreadGuard your preferences.</p></div><button class="button primary" data-action="scan">${icon('scan', 18)}How to scan</button></div>
-    <section class="panel full-panel"><div class="toolbar"><label class="search-box">${icon('search', 18)}<input id="search" type="search" placeholder="Search emails" value="${esc(query)}"></label><select id="category-filter" aria-label="Filter emails"><option value="all">All categories</option><option value="review" ${filter === 'review' ? 'selected' : ''}>Needs review</option><option value="filter" ${filter === 'filter' ? 'selected' : ''}>Marked unwanted</option><option value="keep" ${filter === 'keep' ? 'selected' : ''}>Kept or suggested keep</option>${CATEGORIES.map(c => `<option value="${c}" ${filter === c ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></div><div id="inbox-list" class="mail-list">${list.map(row).join('') || '<p class="empty">No matching emails.</p>'}</div></section>`;
+    <section class="panel full-panel"><div class="toolbar"><label class="search-box">${icon('search', 18)}<input id="search" type="search" placeholder="Search emails" value="${esc(query)}"></label><select id="category-filter" aria-label="Filter emails"><option value="all">All categories</option><option value="review" ${filter === 'review' ? 'selected' : ''}>Needs review</option><option value="alerts" ${filter === 'alerts' ? 'selected' : ''}>Spam alerts</option><option value="filter" ${filter === 'filter' ? 'selected' : ''}>Marked unwanted</option><option value="keep" ${filter === 'keep' ? 'selected' : ''}>Kept or suggested keep</option>${CATEGORIES.map(c => `<option value="${c}" ${filter === c ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></div><div id="inbox-list" class="mail-list">${list.map(row).join('') || '<p class="empty">No matching emails.</p>'}</div></section>`;
 }
 function subscriptions() {
   const groups = new Map();
-  for (const m of messages.filter(m => m.category === 'promotional' || /newsletter|unsubscribe|digest/i.test(`${m.subject} ${m.snippet}`))) {
+  for (const m of messages.filter(m => m.category === 'promotional' || /newsletter|unsubscribe|digest|berhenti melanggan|buletin/i.test(`${m.subject} ${m.snippet}`))) {
     const key = senderKey(m.sender); const group = groups.get(key) || { key, name: senderName(m.sender), count: 0 }; group.count++; groups.set(key, group);
   }
   const prefs = state.preferences[state.mode] || {};
@@ -122,10 +124,10 @@ function subscriptions() {
 function learning() {
   const feedback = scopeFeedback();
   return `<div class="page-title"><div><div class="eyebrow">LOCAL MODEL</div><h1>Learning</h1><p>See how your corrections shape the local classifier.</p></div></div>
-    <div class="stats-grid learning-stats">${statCard('brain', 'Training examples', 60 + feedback.length, 'Synthetic examples + corrections', 'violet')}${statCard('check', 'Your corrections', feedback.length, 'In this workspace', 'neutral')}</div>
+    <div class="stats-grid learning-stats">${statCard('brain', 'Spam detector', SPAM_DATA.training.toLocaleString('en-US'), 'Historical training emails', 'violet')}${statCard('check', 'Your corrections', feedback.length, 'In this workspace', 'neutral')}</div>
     <section class="panel full-panel"><div class="panel-heading"><div><h2>Recent corrections</h2><p>Open an email in review to change its category or preference.</p></div><button class="text-button" data-page="inbox">Review emails ${icon('arrow', 16)}</button></div>
     ${feedback.slice().reverse().map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div></div>`).join('') || '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>'}
-    <p class="panel-note">The model uses multinomial Naive Bayes on subject and snippet text. Scores are estimates and may be inaccurate, especially with limited feedback.</p></section>`;
+    <p class="panel-note">The spam detector runs on this device. A separate category model learns from ${SEED_COUNT} English and Malay examples and your reviews. Your corrections stay in this workspace and never retrain the shared detector.</p></section>`;
 }
 function settings() {
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE CONTROLS</div><h1>Settings</h1><p>Manage your workspace and local data.</p></div></div>
@@ -143,7 +145,9 @@ function showReview(id) {
   const dialog = $('#review-dialog');
   dialog.innerHTML = `<form id="review-form"><div class="dialog-heading"><div><div class="eyebrow">EMAIL REVIEW</div><h2 id="dialog-title">${esc(m.subject)}</h2></div><button type="button" class="close-button" data-action="close" aria-label="Close">×</button></div>
     <p class="dialog-sender">${esc(m.sender)}</p><div class="snippet">${esc(m.snippet || 'No preview available.')}</div>
-    <div class="prediction">${chip(m.category)}<span>${m.matchedTokens ? esc(m.reason) : 'Limited matching text'} · ${m.suggested === 'review' ? 'Needs review' : m.suggested === 'filter' ? 'Unwanted' : 'Keep'}</span></div>
+    <div class="prediction">${chip(m.category)}<span>${esc(m.reason)} · ${m.suggested === 'review' ? 'Needs review' : m.suggested === 'filter' ? 'Unwanted' : 'Keep'}</span></div>
+    ${m.alert ? '<p class="alert-copy">The preview resembles historical spam. Check the sender independently before following links. A category or sender preference cannot verify an email.</p>' : ''}
+    ${m.evidence.length ? `<p class="evidence">Words supporting the category · ${m.evidence.map(esc).join(', ')}</p>` : ''}
     <label class="field-label">Correct category<select name="category">${CATEGORIES.map(c => `<option value="${c}" ${c === m.category ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></label>
     <p class="panel-note">Saving a review updates ThreadGuard locally. Gmail messages remain unchanged.</p>
     <div class="dialog-actions"><button type="submit" class="button secondary" name="decision" value="keep">${icon('check', 17)}Keep</button><button type="submit" class="button primary" name="decision" value="filter">${icon('filter', 17)}Mark unwanted</button></div></form>`;

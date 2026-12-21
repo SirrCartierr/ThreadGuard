@@ -153,3 +153,5 @@ dialog .panel-note{padding:10px 0;border:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:480px) and (max-width:620px){.web-art{left:86%;opacity:.95}.hero-spider{display:grid}.hero-spider svg{width:64px}.hero p{width:70%}}
 button:disabled{cursor:default}
+.alert-copy,.evidence{margin-top:12px;font-size:13px;color:#c5c4cf}
+.alert-copy{padding:12px 14px;border-left:3px solid var(--red);color:#ffabb7;background:#30151e;border-radius:5px}

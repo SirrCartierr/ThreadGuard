@@ -24,7 +24,7 @@ async function renderPopup() {
   const pending = rows.filter(m => m.suggested === 'review').length;
   el('mode').textContent = demo ? 'DEMO INBOX' : 'LATEST GMAIL SCAN';
   el('count').textContent = pending;
-  el('summary').textContent = rows.length + ' analysed · ' + rows.filter(m => m.category === 'spam').length + ' potential spam';
+  el('summary').textContent = rows.length + ' analysed · ' + rows.filter(m => m.alert).length + ' potential spam';
   el('review').onclick = () => open(pending ? 'review' : 'inbox');
 }
 el('scan').onclick = async () => {

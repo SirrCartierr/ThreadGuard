@@ -1,29 +1,56 @@
-# ThreadGuard 0.1.0
+# ThreadGuard
 
-ThreadGuard is a local, read-only Chrome extension for spotting unwanted email. It uses a small statistical classifier and saves your decisions on this device. This is a prototype.
+**A private Gmail review assistant for Chrome.** ThreadGuard flags possible spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-## Install in desktop Chrome
+[Download v0.2.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.2.0/ThreadGuard-0.2.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-1. Unzip the archive and keep the extracted folder in a stable location.
-2. Open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**.
-3. Select the folder containing `manifest.json`. Pin ThreadGuard from Chrome’s Extensions menu.
-4. Click the spider and open **Dashboard** to try ten sample messages. Choose **Review emails**, open a row, adjust its category and choose **Keep** or **Mark unwanted**. **Learning** lists your reviews.
-5. For a real scan, open a Gmail inbox or label in Chrome. Click the spider in that same tab and choose **Scan this Gmail tab**. Open **Review emails** to check the results.
+## What’s new in v0.2.0
 
-## Scope and privacy
+- A bundled spam detector trained on 4,168 historical email previews plus English and Malay examples.
+- A separate **Spam alerts** filter. An alert still appears when the sender is on your keep list.
+- A six-category model with 90 starter examples, including 30 in Malay. The review dialog shows words supporting the category.
+- Saved decisions from v0.1.0 continue to work when you reload the same unpacked extension folder.
 
-- A scan uses Chrome’s temporary active-tab permission and reads up to 200 loaded conversation rows from the selected Gmail list. The extension reads sender, subject, preview text and a thread identifier when present. It uses the scan time for relative timestamps. It never opens the full message or downloads attachments.
-- Each successful scan replaces the previous list. The extension stores the latest list, up to 1,000 reviews across both modes, and sender choices in local Chrome storage. Reviewed text can remain after the next scan. Demo and Gmail feedback are separate. Gmail accounts within a Chrome profile share preferences and learning. Use different browser profiles for separate users.
-- Settings lets you export readable JSON or clear local data. Exports may contain private email previews and codes. Keep them private. Clearing extension data does not remove files already exported.
-- No external model, tracking, or background inbox polling. ThreadGuard never sends, deletes, archives, blocks, or unsubscribes. **Mark unwanted** is a local label. Potential subscriptions are guesses from language and categories. They do not establish consent.
-- If scanning fails, load the desktop Gmail message list fully and try again. Gmail layout changes, conversation grouping, missing previews or disabled snippets can affect results. Unsupported layouts can return incomplete or empty scans.
+## Install in Chrome
 
-## Learning and evaluation
+1. Download the release ZIP, extract it and keep the folder somewhere permanent.
+2. Open `chrome://extensions`, enable **Developer mode** and select **Load unpacked**.
+3. Select the folder containing `manifest.json`. Pin ThreadGuard from Chrome’s extensions menu.
+4. Open **Dashboard** to try ten sample messages. Select **Review emails**, choose a message, correct its category and select **Keep** or **Mark unwanted**.
+5. To scan your inbox, open a desktop Gmail message list, click ThreadGuard in that tab and select **Scan this Gmail tab**. Open **Review emails** to inspect the results.
 
-The on-device multinomial Naive Bayes classifier uses 60 synthetic English examples across six categories plus your saved reviews. It retrains locally when the view updates. Two consistent decisions for the same sender and category influence later suggestions. Explicit message decisions take precedence over sender preferences. Unfamiliar text and low scores go to review.
+This is an unpacked Chrome prototype. A Chrome Web Store listing and other browser builds are outside this release.
 
-The demo and fixture tests check behaviour. Accuracy on real email has not been measured. Treat all labels as suggestions. This prototype cannot verify a sender’s identity or the safety of a link.
+## How it works
 
-## Development
+| Feature | What it does |
+|---|---|
+| Spam alerts | Checks the subject and preview with a local logistic regression model. |
+| Email review | Sorts messages into important, transactional, promotional, social, spam or other. A category is separate from a spam alert. |
+| Subscriptions | Groups likely mailing lists by sender. The list cannot establish whether you subscribed. |
+| Learning | Updates the category classifier from your corrections and considers your last two matching sender and category decisions. |
+| Settings | Switches between demo and Gmail, exports local data or clears it. |
 
-No build step or runtime dependencies. Run `node --test tests/*.test.js` from this folder using Node.js 22 or later. Tests use synthetic fixtures and mocked Chrome APIs. Run `python3 -m http.server 8817 --bind 127.0.0.1` and visit `http://127.0.0.1:8817/dashboard.html` for the sample dashboard. Extension features require the unpacked installation.
+For example, you can mark a shop’s promotions as unwanted and keep its receipts. Review decisions are local. ThreadGuard never sends, deletes, archives, blocks or unsubscribes from email.
+
+## What we tested
+
+The detector flagged **215 of 259 spam messages** and **3 of 511 legitimate messages** in a historical development test. It missed 44 spam messages. The [evaluation notes](training/README.md) explain the data split and limits. These figures do not predict performance on a current Gmail inbox. Always check unexpected messages independently.
+
+## Privacy and permissions
+
+- **activeTab** and **scripting** let ThreadGuard read the Gmail list you select when you request a scan. There is no persistent Gmail host permission or automatic polling.
+- Each scan reads up to 200 loaded conversation rows. It records sender, subject, snippet, scan time and a derived identifier. The extension does not open messages or attachments. Times shown for Gmail reflect the scan time.
+- **storage** holds the most recent list, up to 1,000 reviews across modes and sender preferences. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
+- No external inference endpoint, advertising or telemetry. Exported JSON can include private previews and codes. Keep it private and never attach real mail to an issue.
+- Gmail layout changes or hidden snippets may reduce coverage. If no rows appear, open a loaded Gmail inbox or label and try again.
+
+## Develop
+
+Load the repository root directly in Chrome. There is no build step or runtime dependency. Run the checks with Node.js 22 or newer.
+
+```sh
+node --test tests/*.test.js
+```
+
+To try the sample dashboard in a browser, run `python3 -m http.server 8817 --bind 127.0.0.1` from the project folder and visit [the local demo](http://127.0.0.1:8817/dashboard.html). Gmail scanning requires the extension. See [training](training/README.md) to reproduce the model.
