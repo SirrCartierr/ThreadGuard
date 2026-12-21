@@ -1,6 +1,6 @@
 // Chrome serializes this function for execution in its isolated world. Keep it
 // self-contained. The sample inbox supplies its own bridge and row references.
-export function mountPanel({items, scanId, css, categories}, demo) {
+export function mountPanel({items, scanId, css, categories, check = false}, demo) {
   const source = demo || globalThis.__tgRows;
   delete globalThis.__tgRows;
   if (!source || source.url !== location.href) return false;
@@ -115,14 +115,14 @@ export function mountPanel({items, scanId, css, categories}, demo) {
   function setOpen(value) {
     open = value;
     render();
-    (open ? hide : bar).focus({preventScroll:true});
+    if (!check) (open ? hide : bar).focus({preventScroll:true});
   }
   function inspect(id) {
     if (!nodes.has(id)) return;
     selected = id;
     open = true;
     render();
-    content.querySelector('.back')?.focus({preventScroll:true});
+    if (!check) content.querySelector('.back')?.focus({preventScroll:true});
   }
   const badgeCSS = `
     :host{all:initial;display:inline-flex;vertical-align:middle!important;margin-right:6px!important}
@@ -212,7 +212,7 @@ export function mountPanel({items, scanId, css, categories}, demo) {
         const tab = button(name + ' ' + group.length,'tab',() => {
           filter = key;
           render();
-          tabs.querySelector('[aria-pressed=true]')?.focus();
+          if (!check) tabs.querySelector('[aria-pressed=true]')?.focus();
         });
         tab.setAttribute('aria-pressed',String(key === filter));
         tabs.append(tab);
@@ -229,7 +229,7 @@ export function mountPanel({items, scanId, css, categories}, demo) {
     return res.items;
   }
   async function save(id,category,decision) {
-    if (busy) return;
+    if (check || busy) return;
     if (!nodes.get(id)?.valid()) { prune(); return; }
     busy = true;
     status.textContent = 'Saving…';
@@ -281,6 +281,41 @@ export function mountPanel({items, scanId, css, categories}, demo) {
     }
   }
   if (!nodes.size) { dispose(); return false; }
+  // Run synchronously while the popup has focus. Exercise only our own controls.
+  // No Gmail click, storage write, new tab, notification or message body access.
+  if (check) {
+    const laidOut = el => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const onScreen = el => {
+      const r = el.getBoundingClientRect();
+      return laidOut(el) && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+    };
+    const report = {};
+    try {
+      render();
+      const all = [...nodes.values()];
+      report.badges = all.filter(node => laidOut(node.badge)).length;
+      report.visible = all.filter(node => onScreen(node.badge)).length;
+      report.toolbar = onScreen(dock) && onScreen(bar);
+      bar.click();
+      report.sidebar = onScreen(panel) && content.querySelectorAll('.message').length === nodes.size;
+      report.filters = filters.every(([key,,match],index) => {
+        tabs.children[index].click();
+        const count = current.filter(i => nodes.has(i.id) && match(i)).length;
+        return filter === key && content.querySelectorAll('.message').length === count;
+      });
+      // Call the same inspector as a badge. Never dispatch a click within a Gmail row.
+      inspect(nodes.keys().next().value);
+      report.detail = !!content.querySelector('.detail select') && onScreen(panel);
+    } finally {
+      const wrappers = [...nodes.values()].map(node => node.wrapper);
+      dispose();
+      report.cleaned = !host.isConnected && wrappers.every(node => !node.isConnected);
+    }
+    return report;
+  }
   if (!demo) {
     globalThis.__tgPanel = {dispose};
     chrome.storage.onChanged.addListener(changed);

@@ -2,15 +2,27 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v0.3.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.3.0/ThreadGuard-0.3.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v0.4.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.4.0/ThreadGuard-0.4.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.3.0
+## What’s new in v0.4.0
 
-- **In-Gmail badges** show a category, possible spam or your last decision beside each scanned subject. Select a badge to review its preview.
-- **Floating toolbar and review sidebar** let you correct categories, keep a message or mark it unwanted from the Gmail tab. Decisions are local to ThreadGuard.
-- **Quick filters** switch the sidebar between All, Review, Alerts and Offers. The Gmail list stays in its original order.
-- **Liquid glass** adds translucent black panels, crimson light and reflective edges to the popup, dashboard, review dialog and sidebar. Reduced transparency is supported where available.
-- **Sample inbox** lets you practise with the same controls and ten fictional messages before scanning Gmail.
+- **Test Gmail compatibility** runs the scanner, classifier and temporary overlay against the current Gmail list without saving the scan. The popup shows aggregate results.
+- **Subscriptions** ranks likely mailing lists by how often they appear in the current scan. Inspect a sender’s messages, then apply or reset preferences for multiple senders together.
+- **Read status** is counted only when Gmail exposes a recognised marker. A recurring list with all conversations unread or marked unwanted can get a suggestion to consider unsubscribing. A spam alert takes precedence.
+- **Receipts and important messages** remain eligible to keep even if the sender’s promotions were marked unwanted. Explicit decisions on individual messages still take priority.
+
+### Try the compatibility check
+
+Open a loaded Gmail inbox or label in Chrome, open the ThreadGuard popup and select **Test Gmail compatibility**. Wait for the result with the popup open. The check temporarily replaces any previous ThreadGuard overlay on this tab. Run a regular scan afterwards to restore persistent badges.
+
+| Result | Meaning |
+|---|---|
+| Rows, previews and badges | Counts of recognised row candidates, unique extracted conversations and badges with a rendered layout, up to 200 rows. |
+| In view | Badges whose bounds intersect the viewport. Offscreen rows can also have badges. |
+| With read status | Rows that exposed a supported read or unread marker. An unknown marker is not treated as unread. |
+| Toolbar, sidebar, filters, detail and cleanup | Checks the temporary interface, all four filters, the preview inspector and removal of injected controls. |
+
+The diagnostic processes previews in memory, returns counts and checks to the popup and leaves the last saved scan and reviews intact. It does not click a Gmail conversation or change a mailbox. A partial result can indicate a layout change or a message list still loading. Try refreshing and running the check on a fully loaded list.
 
 ## Install in Chrome
 
@@ -42,7 +54,7 @@ This is an unpacked Chrome prototype. A Chrome Web Store listing and other brows
 |---|---|
 | Spam alerts | Checks the subject and preview with a local logistic regression model. |
 | Email review | Sorts messages into important, transactional, promotional, social, spam or other. A category is separate from a spam alert. |
-| Subscriptions | Groups likely mailing lists by sender. The list cannot establish whether you subscribed. |
+| Subscriptions | Ranks potential lists in the latest scan, shows available unread counts and lets you review sender preferences in bulk. It cannot establish consent, inactivity or recoverable storage. |
 | Learning | Updates the category classifier from your corrections and considers your last two matching sender and category decisions. |
 | Settings | Switches between demo and Gmail, exports local data or clears it. |
 
@@ -50,12 +62,16 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
+The v0.4.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. Repeated runs left the conversation list in place. Saved decisions, stale tabs and bulk preference actions were tested with synthetic data.
+
+This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
+
 The unchanged v0.2.0 detector flagged **215 of 259 spam messages** and **3 of 511 legitimate messages** in a historical development test. It missed 44 spam messages. The [evaluation notes](training/README.md) explain the data split and limits. These figures do not predict performance on a current Gmail inbox. Always check unexpected messages independently.
 
 ## Privacy and permissions
 
-- **activeTab** and **scripting** let ThreadGuard read the Gmail list you select when you request a scan. There is no persistent Gmail host permission or automatic polling.
-- Each scan reads up to 200 loaded conversation rows. It records sender, subject, snippet, scan time and a derived identifier. While the overlay is present it checks scanned rows for changes so it can remove stale badges. The extension does not open messages or attachments. Times shown for Gmail reflect the scan time.
+- **activeTab** and **scripting** let ThreadGuard read the Gmail list you select when you request a scan or compatibility check. There is no persistent Gmail host permission or automatic polling.
+- A regular scan reads up to 200 loaded conversation rows. It records sender, subject, snippet, available read status, scan time and a derived identifier. While the overlay is present it checks scanned rows for changes so it can remove stale badges. The extension does not open messages or attachments. Times shown for Gmail reflect the scan time.
 - **storage** holds the most recent list, up to 1,000 reviews across modes and sender preferences. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
 - No external inference endpoint, advertising or telemetry. Exported JSON can include private previews and codes. Keep it private and never attach real mail to an issue.
 - Gmail layout changes or hidden snippets may reduce coverage. If no rows appear, open a loaded Gmail inbox or label and try again.
@@ -72,7 +88,7 @@ To try the sample dashboard in a browser, run `python3 -m http.server 8817 --bin
 
 ### Optional integration checks
 
-The DOM tests use simulated Gmail rows and a mock Chrome service worker. They cover review actions, filters, stale scans, cross-tab checks and cleanup. The live Gmail layout still needs verification. Install jsdom for these development checks only.
+The DOM tests use simulated Gmail rows and a mock Chrome service worker. They cover review actions, filters, stale scans, cross-tab checks and cleanup. The compatibility test also checks that an existing scan and its reviews survive a diagnostic run unchanged. Install jsdom for these development checks only.
 
 ```sh
 npm install --no-save --package-lock=false --ignore-scripts jsdom@26.1.0

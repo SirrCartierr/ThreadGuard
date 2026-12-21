@@ -26,7 +26,8 @@ async function renderPopup() {
   el('review').onclick = () => open(pending ? 'review' : 'inbox');
 }
 el('scan').onclick = async () => {
-  el('scan').disabled = true;
+  el('diagnostic').hidden = true;
+  el('check').disabled = el('scan').disabled = true;
   el('note').textContent = 'Reading the current Gmail list…';
   try {
     const result = await chrome.runtime.sendMessage({type:'THREADGUARD_SCAN'});
@@ -34,6 +35,26 @@ el('scan').onclick = async () => {
     await renderPopup();
     el('note').textContent = 'Scanned ' + result.count + ' rows. ' + (result.mounted ? 'Close this popup to try the badges and sidebar in Gmail.' : 'Open Review emails below. The Gmail overlay was unavailable.');
   } catch (e) { el('note').textContent = e.message; }
-  finally { el('scan').disabled = false; }
+  finally { el('check').disabled = el('scan').disabled = false; }
 };
 await renderPopup();
+
+el('check').onclick = async () => {
+  const output = el('diagnostic');
+  el('check').disabled = el('scan').disabled = true;
+  output.hidden = false;
+  output.textContent = 'Checking this Gmail list without storing previews…';
+  try {
+    const {ok, report:r, error} = await chrome.runtime.sendMessage({type:'TG_CHECK'});
+    if (!ok || !r) throw new Error(error || 'Check unavailable');
+    const tests = ['toolbar','sidebar','filters','detail','cleaned'];
+    const failures = tests.filter(key => !r[key]);
+    const pass = r.visible > 0 && r.badges === r.previews && r.previews === r.candidates && !failures.length;
+    const summary = pass ? 'Gmail compatibility passed' : 'Partial Gmail compatibility';
+    const metrics = r.candidates+' rows · '+r.previews+' previews · '+r.badges+' badges · '+r.visible+' in view · '+r.statusKnown+' with read status';
+    output.textContent = summary+'\n'+metrics+'\n'+(failures.length ? 'Check failed for '+failures.join(', ') :
+      'Toolbar, sidebar, filters, detail and cleanup passed.')+' No scan saved.';
+  } catch (e) {
+    output.textContent = e.message + ' No scan saved.';
+  } finally { el('check').disabled = el('scan').disabled = false; }
+};

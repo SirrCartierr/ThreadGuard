@@ -24,7 +24,9 @@
       row.querySelector('[data-legacy-thread-id]')?.getAttribute('data-legacy-thread-id');
     const threadId = readThreadId();
     const id = `gmail-${threadId ? hash(threadId) : hash(sender + '|' + subject + '|' + snippet)}`;
-    const message = { id, sender, subject, snippet, receivedAt: Date.now() };
+    // Gmail uses distinct row classes. Unknown layouts should stay unknown.
+    const unread = row.classList?.contains('zE') ? true : row.classList?.contains('yO') ? false : null;
+    const message = { id, sender, subject, snippet, unread, receivedAt: Date.now() };
     messages.push(message);
     handles.set(id, {anchor, row, message, valid: () =>
       anchor.isConnected && readThreadId() === threadId && row.querySelector('.bog') === anchor &&
@@ -36,5 +38,5 @@
   }
   // Handles stay in Chrome's isolated world. Only previews cross the worker boundary.
   globalThis.__tgRows = { handles, url:globalThis.location?.href };
-  return { messages };
+  return { messages, candidates:rows.length };
 })();

@@ -6,7 +6,7 @@ import { CATEGORIES } from './model.js';
 
 const gmail = url => url?.startsWith('https://mail.google.com/mail/');
 
-async function scanGmail() {
+async function scanGmail(check = false) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!gmail(tab?.url)) throw new Error('Open your Gmail inbox, then click ThreadGuard in that tab.');
   const target = {tabId: tab.id};
@@ -19,17 +19,28 @@ async function scanGmail() {
   state.lastScan = Date.now();
   state.scanId = crypto.randomUUID();
   state.scanTab = tab.id;
-  await saveState(state);
+  if (!check) await saveState(state);
   const items = annotations(state, 'live', state.liveMessages);
   let mounted = false;
   try {
     // Pin the second injection to the document that supplied the rows.
     const [result] = await chrome.scripting.executeScript({
       target:scan.documentId ? {...target, documentIds:[scan.documentId]} : target,
-      func:mountPanel, args:[{items, scanId:state.scanId, css:panelCSS, categories:CATEGORIES}]
+      func:mountPanel, args:[{items, check, scanId:state.scanId, css:panelCSS, categories:CATEGORIES}]
     });
+    if (check) {
+      const report = result?.result;
+      if (!report || typeof report.badges !== 'number') throw new Error('The Gmail list changed. Try again.');
+      return {report: {
+        candidates: scan.result.candidates, previews:state.liveMessages.length,
+        statusKnown:state.liveMessages.filter(row => typeof row.unread === 'boolean').length,
+        badges:report.badges, visible:report.visible, toolbar:report.toolbar,
+        sidebar:report.sidebar, filters:report.filters, detail:report.detail, cleaned:report.cleaned
+      }};
+    }
     mounted = result?.result === true;
   } catch {
+    if (check) throw new Error('Could not complete the Gmail layout check. Refresh Gmail and retry.');
     // Gmail may navigate between extraction and rendering. Dashboard still works.
   }
   return { count:state.liveMessages.length, mounted };
@@ -51,10 +62,11 @@ async function panelRequest(message, sender) {
 
 let pending = Promise.resolve();
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  const scan = message?.type === 'THREADGUARD_SCAN';
+  const check = message?.type === 'TG_CHECK';
+  const scan = check || message?.type === 'THREADGUARD_SCAN';
   if (!scan && !['TG_REVIEW','TG_REFRESH'].includes(message?.type)) return false;
   if (scan && sender.tab) return false;
-  pending = pending.then(() => scan ? scanGmail() : panelRequest(message, sender))
+  pending = pending.then(() => scan ? scanGmail(check) : panelRequest(message, sender))
     .then(result => respond({ok:true,...result}))
     .catch(error => respond({ok:false,error:error.message || 'Request failed.'}));
   return true;

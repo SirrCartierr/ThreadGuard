@@ -20,7 +20,7 @@ async function fixture(t) {
   w.Element.prototype.getClientRects = () => [{}];
   for (const [i, mail] of rows.entries()) {
     const node = w.document.createElement('div');
-    node.className = 'zA';
+    node.className = i % 2 ? 'zA zE' : 'zA yO';
     node.setAttribute('data-legacy-thread-id', String(i));
     node.innerHTML = '<span email="test@example.org"></span><span class="bog"></span><span class="y2"></span>';
     node.children[0].textContent = mail.sender;
@@ -114,4 +114,20 @@ test('discard reused rows and unmount on Gmail navigation',async t=>{
   f.w.dispatchEvent(new f.w.Event('hashchange'));
   assert.equal(host.isConnected,false);
   assert.equal(f.listeners.size,0);
+});
+
+test('compatibility check returns only aggregate measurements and preserves existing reviews', async t => {
+  const f = await fixture(t);
+  const message = f.state().liveMessages[0];
+  await f.send({type:'TG_REVIEW',scanId:f.state().scanId,id:message.id,category:'important',decision:'keep'});
+  const before = structuredClone(f.state());
+  // jsdom provides no layout engine. The actual geometry check runs in Chrome.
+  f.w.Element.prototype.getBoundingClientRect = () => ({left:2,right:80,top:10,bottom:40,width:78,height:30});
+  const result = await f.send({type:'TG_CHECK'}, {});
+  assert.equal(result.ok,true,result.error);
+  assert.deepEqual(result.report,{candidates:10,previews:10,statusKnown:10,badges:10,visible:10,toolbar:true,sidebar:true,filters:true,detail:true,cleaned:true});
+  assert.deepEqual(f.state(),before);
+  assert.equal(f.w.document.body.children.length,10);
+  assert.equal(f.listeners.size,0);
+  assert.equal(f.w.__tgRows,undefined);
 });

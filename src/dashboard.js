@@ -1,3 +1,4 @@
+import { subscriptionGroups, applyPreferences } from './subscriptions.js';
 import { SEED_COUNT } from './seeds.js';
 import { SPAM_DATA } from './weights.js';
 import { reviewRows, recordReview } from './review.js';
@@ -110,15 +111,40 @@ function inbox() {
     <section class="panel full-panel"><div class="toolbar"><label class="search-box">${icon('search', 18)}<input id="search" type="search" placeholder="Search emails" value="${esc(query)}"></label><select id="category-filter" aria-label="Filter emails"><option value="all">All categories</option><option value="review" ${filter === 'review' ? 'selected' : ''}>Needs review</option><option value="alerts" ${filter === 'alerts' ? 'selected' : ''}>Spam alerts</option><option value="filter" ${filter === 'filter' ? 'selected' : ''}>Marked unwanted</option><option value="keep" ${filter === 'keep' ? 'selected' : ''}>Kept or suggested keep</option>${CATEGORIES.map(c => `<option value="${c}" ${filter === c ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></div><div id="inbox-list" class="mail-list">${list.map(row).join('') || '<p class="empty">No matching emails.</p>'}</div></section>`;
 }
 function subscriptions() {
-  const groups = new Map();
-  for (const m of messages.filter(m => m.category === 'promotional' || /newsletter|unsubscribe|digest|berhenti melanggan|buletin/i.test(`${m.subject} ${m.snippet}`))) {
-    const key = senderKey(m.sender); const group = groups.get(key) || { key, name: senderName(m.sender), count: 0 }; group.count++; groups.set(key, group);
-  }
+  const groups = subscriptionGroups(messages);
   const prefs = state.preferences[state.mode] || {};
-  return `<div class="page-title"><div><div class="eyebrow">SENDER MANAGEMENT</div><h1>Subscriptions</h1><p>Review likely marketing senders and save local preferences.</p></div></div>
-    <section class="panel full-panel"><div class="panel-heading"><div><h2>Potential subscriptions</h2><p>Based on promotional classifications and newsletter terms.</p></div></div>
-    ${[...groups.values()].map(g => `<div class="sender-row"><span class="avatar promotional">${esc(initials(g.name))}</span><div class="sender-info"><strong>${esc(g.name)}</strong><span>${esc(g.key)} · ${g.count} ${g.count === 1 ? 'message' : 'messages'}</span></div><select data-sender="${esc(g.key)}" aria-label="Preference for ${esc(g.name)}"><option value="">Use model</option><option value="keep" ${prefs[g.key] === 'keep' ? 'selected' : ''}>Keep sender</option><option value="filter" ${prefs[g.key] === 'filter' ? 'selected' : ''}>Mark unwanted</option></select></div>`).join('') || '<p class="empty">No potential subscriptions found in this workspace.</p>'}
-    <p class="panel-note">Preferences affect ThreadGuard’s review list. Unsubscribe directly through the sender’s trusted Gmail controls.</p></section>`;
+  const recurring = groups.filter(g => g.count > 1).length;
+  return `<div class="page-title"><div><div class="eyebrow">SENDER MANAGEMENT</div><h1>Subscriptions</h1><p>Likely mailing lists in ${state.mode === 'demo' ? 'the sample inbox' : 'your latest scan'}.</p></div></div>
+    <section class="panel full-panel"><div class="panel-heading"><div><h2>${groups.length} potential senders</h2><p>${recurring} recurring · ${messages.length} conversations analysed</p></div></div>
+    ${groups.length ? `<div class="batch">
+    <label><input type="checkbox" id="all-lists"> Select all</label>
+    <span id="selected-lists" aria-live="polite">0 selected</span>
+    <button class="button secondary" data-bulk="keep" disabled>Keep</button>
+    <button class="button secondary" data-bulk="filter" disabled>Mark unwanted</button>
+    <button class="text-button" data-bulk="" disabled>Use model</button></div>` : ''}
+    ${groups.map(g => `<div class="sender-row"><input type="checkbox" class="list-choice" value="${esc(g.key)}" aria-label="Select ${esc(g.key)}">
+    <div class="sender-info"><strong>${esc(senderName(g.sender))}</strong><span title="${esc(g.key)}">${esc(g.key)}</span>
+    <span>${g.count} of ${messages.length} rows${g.known === g.count ? ' · '+g.unread+' unread' : ''} · ${g.suggestion}</span></div>
+    <button class="text-button" data-inspect="${esc(g.key)}">View emails</button>
+    <select data-sender="${esc(g.key)}" aria-label="Preference for ${esc(g.key)}"><option value="">Use model</option><option value="keep" ${prefs[g.key] === 'keep' ? 'selected' : ''}>Keep sender</option><option value="filter" ${prefs[g.key] === 'filter' ? 'selected' : ''}>Mark unwanted</option></select></div>`).join('') || '<p class="empty">No potential subscriptions found in this workspace.</p>'}
+    <p class="panel-note">Counts refer to loaded conversations. Unread status alone cannot establish inactivity. Choices stay in ThreadGuard. Use Gmail’s own controls to unsubscribe from trusted lists.</p></section>`;
+}
+function updateSelection() {
+  const boxes = [...document.querySelectorAll('.list-choice')];
+  const count = boxes.filter(b => b.checked).length;
+  $('#selected-lists').textContent = count+' selected';
+  $('#all-lists').checked = count === boxes.length;
+  $('#all-lists').indeterminate = count > 0 && count < boxes.length;
+  document.querySelectorAll('[data-bulk]').forEach(b => b.disabled = !count);
+}
+async function setPreferences(keys, choice) {
+  if (!keys.length) return;
+  const old = state.preferences[state.mode];
+  applyPreferences(state,keys,choice);
+  try { await persist(); }
+  catch (error) { state.preferences[state.mode] = old; render(); throw error; }
+  render();
+  toast(keys.length === 1 ? 'Sender preference saved.' : 'Saved preferences for '+keys.length+' senders.');
 }
 function learning() {
   const feedback = scopeFeedback();
@@ -166,6 +192,13 @@ document.addEventListener('click', async event => {
   const target = event.target.closest('button'); if (!target) return;
   try {
     if (target.dataset.page) { page = target.dataset.page; query = ''; filter = target.dataset.queue && messages.some(m => m.suggested === 'review') ? 'review' : 'all'; render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); return; }
+    if (target.dataset.inspect) {
+      page = 'inbox'; query = target.dataset.inspect; filter = 'all'; render(); window.scrollTo(0,0); return;
+    }
+    if (target.hasAttribute('data-bulk')) {
+      const selected = [...document.querySelectorAll('.list-choice:checked')].map(b => b.value);
+      await setPreferences(selected, target.dataset.bulk); return;
+    }
     if (target.dataset.review) { showReview(target.dataset.review); return; }
     if (target.dataset.mode) { state.mode = target.dataset.mode; await persist(); render(); return; }
     switch (target.dataset.action) {
@@ -185,13 +218,14 @@ document.addEventListener('click', async event => {
 document.addEventListener('change', async event => {
   const el = event.target;
   if (el.id === 'category-filter') { filter = el.value; render(); }
+  if (el.id === 'all-lists') {
+    document.querySelectorAll('.list-choice').forEach(box => box.checked = el.checked);
+    updateSelection();
+  }
+  if (el.classList.contains('list-choice')) updateSelection();
   if (el.dataset.sender) {
-    try {
-      state.preferences[state.mode] ||= {};
-      if (el.value) state.preferences[state.mode][el.dataset.sender] = el.value;
-      else delete state.preferences[state.mode][el.dataset.sender];
-      await persist(); render(); toast('Sender preference saved.');
-    } catch (error) { toast(error.message || 'Unable to save preference.'); }
+    try { await setPreferences([el.dataset.sender],el.value); }
+    catch (error) { toast(error.message || 'Unable to save preference.'); }
   }
 });
 document.addEventListener('input', event => {

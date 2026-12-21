@@ -63,9 +63,11 @@ export function analyzeMessage(message, model, preferences = {}, feedback = []) 
   const prediction = classify(text, model);
   const key = senderKey(message.sender);
   const correction = feedback.find(f => f.id === message.id);
-  const preference = Object.hasOwn(preferences, key) ? preferences[key] : null;
+  const choice = Object.hasOwn(preferences, key) ? preferences[key] : null;
   const alert = spamAlert(text);
   const category = correction?.category || prediction.category;
+  // A shop can send both offers and receipts from the same address.
+  const preference = choice === 'filter' && ['important','transactional'].includes(category) ? null : choice;
   const decision = correction?.decision || preference || null;
   const related = !decision && feedback.filter(item => item.sender === key && item.category === category);
   const latest = related && related.at(-1)?.decision;

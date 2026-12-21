@@ -215,3 +215,12 @@ option{background:#1e1923}
  .workspace::before,.popup::before,.preview::before{display:none}
  .sidebar,.topbar,.panel,.stat-card,.hero,.mini-hero,.privacy-card,dialog,.toast{background:#18151e;backdrop-filter:none}
 }
+.popup #check{margin:14px auto 0;padding:3px 8px;color:#ff94a5}
+.popup #diagnostic{white-space:pre-line;margin-top:10px;padding:12px 14px;border:1px solid #ffffff1f;border-radius:16px;background:#ffffff0a;color:#dedbe5;font-size:12px}
+.batch{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);background:#ffffff05}
+.batch label{display:inline-flex;align-items:center;gap:8px;font-weight:550}
+.batch input,.list-choice{width:16px;height:16px;margin:0;accent-color:#e82448;cursor:pointer}
+.batch .button{padding:9px 15px}
+#selected-lists{margin-right:auto;color:var(--muted);font-size:12px}
+.sender-info>span:last-child{white-space:normal}
+@media(max-width:760px){.sender-row:has(.list-choice){flex-wrap:wrap}.sender-row:has(.list-choice) .sender-info{flex-basis:80%}.sender-row:has(.list-choice) select{flex:auto;width:auto}}
