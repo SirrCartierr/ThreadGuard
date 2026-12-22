@@ -5,6 +5,8 @@ import { analyzeMessage, trainModel, spamAlert } from '../src/model.js';
 import { SEED_COUNT } from '../src/seeds.js';
 import { SPAM_DATA } from '../src/weights.js';
 import { vectorize, decodeWeights } from '../src/features.js';
+import { initialState } from '../src/store.js';
+import { recordReview } from '../src/review.js';
 import { demoMessages } from '../src/demo.js';
 
 const model = trainModel();
@@ -33,7 +35,9 @@ test('a known sender cannot silence a spam alert but a user can review it', () =
   const result = analyzeMessage(row,model,prefs);
   assert.ok(result.alert);
   assert.equal(result.suggested,'review');
-  const corrected = analyzeMessage(row,model,prefs,[{id:row.id,category:'other',decision:'keep'}]);
+  const state = initialState();
+  recordReview(state,'demo',row,'other','keep');
+  const corrected = analyzeMessage(row,model,prefs,state.feedback);
   assert.equal(corrected.category,'other');
   assert.equal(corrected.suggested,'keep');
   assert.ok(corrected.alert);

@@ -30,6 +30,10 @@ nav{gap:4px;padding:0 12px 13px;flex-wrap:wrap}
 .tag{font-size:11px;padding:3px 9px}
 .warning{background:#f72d5123;border-radius:12px;color:#ffa3b0}
 .status{padding:13px 18px;color:#c6becd;font-size:12px;border-top:1px solid #ffffff20;text-align:center}
+.risk-card,.risk-link{padding:13px 15px;background:linear-gradient(125deg,#f72d5121,#ff63800c);border:1px solid #ff809839;box-shadow:inset 0 1px #ffffff12;border-radius:16px;color:#ffb4c1;font-size:13px;line-height:1.5;margin:12px 0}
+.risk-card strong{font-size:14px;color:#ffd1d7}
+.risk-card ul{margin:7px 0;padding-left:18px}
+.risk-card p{color:#f5e7ed;margin:8px 0 0}
 .detail{padding:16px 20px 21px;overflow-wrap:anywhere}
 .back{font-size:13px;font-weight:600}
 h2{font-size:19px;line-height:1.28;margin:12px 0 5px;letter-spacing:-.4px}

@@ -1,15 +1,25 @@
 # ThreadGuard
 
-**A private Gmail review assistant for Chrome.** ThreadGuard flags possible spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
+**A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v0.5.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.5.0/ThreadGuard-0.5.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download current source ZIP](https://github.com/SirrCartierr/ThreadGuard/archive/refs/heads/main.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.5.0
+## What’s new in v0.6.0
 
-- **Remember my choice** saves a rule for promotional or social mail from one address. A shop can send you sales and receipts from the same account.
-- **Learning → Category rules** lets you change or remove a rule. Earlier reviews of individual messages stay in place.
-- **English and Malay subject checks** help distinguish payment and delivery updates from offers, even when the preview advertises a discount. Recognised security alerts and verification codes go to review.
-- **No new Chrome permissions.** The category rules and subject checks run on your device. The underlying spam detector is unchanged.
+ThreadGuard now highlights possible phishing in the Gmail sidebar and dashboard. Open **Alerts** in the sidebar or select **Phishing warnings** in Email review. When the current workspace contains flagged previews, the popup offers a shortcut to that filter.
+
+To see a warning without scanning mail, open the demo inbox and select **Prize Rewards**. The warning explains why the request for financial details deserves a second look.
+
+| Check | What can trigger a warning |
+|---|---|
+| Sender | An email address in the display name differs from the sender field, or the sender contains certain invisible or text-direction characters. |
+| Private information | Selected English or Malay phrases ask for a password, verification code or financial details. |
+| Urgency | A message pairs time pressure or an account restriction with an instruction to sign in, verify an account or click. |
+| Link text | A visible HTTP or HTTPS URL contains user information before the destination host. |
+
+Warnings override automatic preferences. A one-off review resolves that preview in the queue, while its warning stays visible. If a later scan shows a changed sender, subject or snippet with a warning, ThreadGuard asks you to review it again. Older reviews without a record of the flagged sender may need another look.
+
+These checks use local rules alongside the existing spam model. They can miss phishing and flag legitimate mail. They do not authenticate senders, read email bodies, inspect hidden link destinations or visit URLs. A missing warning does not establish that a message is safe. See [Gmail’s phishing guidance](https://support.google.com/mail/answer/8253?hl=en).
 
 ### Try a category rule
 
@@ -17,9 +27,9 @@
 2. Check the sender and category. Select **Remember my choice**, then **Mark unwanted**. Leave the box unchecked to save only a review. Changing categories clears the checkbox.
 3. Open **Learning → Category rules** to change the action to **Keep** or choose **Remove rule**. The original message retains your review. New matching messages follow the updated rule.
 
-A rule applies to matching unreviewed previews in the current list and future scans. It takes priority over a broader preference in **Subscriptions**. Individual reviews always win. Removing a rule leaves feedback and broader preferences intact.
+A rule applies to matching unreviewed previews in the current list and future scans. It takes priority over a broader preference in **Subscriptions**. A review of the same preview takes priority. Removing a rule leaves feedback and broader preferences intact.
 
-ThreadGuard skips automatic rules for spam alerts, spam classifications, recognised security subjects and low-confidence classifications. It checks for order and payment phrases separately. These checks can miss unusual wording or mistake a promotion for a receipt. A **Keep** suggestion cannot verify a sender. Review unexpected requests independently.
+ThreadGuard skips automatic rules for phishing warnings, spam alerts, spam classifications, recognised security subjects and low-confidence classifications. It checks for order and payment phrases separately. These checks can miss unusual wording or mistake a promotion for a receipt. A **Keep** suggestion cannot verify a sender. Review unexpected requests independently.
 
 ### Try the compatibility check
 
@@ -36,7 +46,7 @@ The diagnostic processes previews in memory, returns counts and checks to the po
 
 ## Install in Chrome
 
-1. Download the release ZIP, extract it and keep the folder somewhere permanent.
+1. Download the ZIP, extract it and keep the folder somewhere permanent.
 2. Open `chrome://extensions`, enable **Developer mode** and select **Load unpacked**.
 3. Select the folder containing `manifest.json`. Pin ThreadGuard from Chrome’s extensions menu.
 4. Open **Dashboard** to try ten sample messages. Choose **Try inbox sidebar** to practise. Select a badge, check its category, then choose **Keep** or **Mark unwanted**.
@@ -49,7 +59,7 @@ The diagnostic processes previews in memory, returns counts and checks to the po
 | Control | Effect |
 |---|---|
 | Badges | Show or hide the labels beside scanned subjects. |
-| All / Review / Alerts / Offers | Browse scanned previews, pending reviews, spam alerts or promotions. |
+| All / Review / Alerts / Offers | Browse scanned previews, pending reviews, phishing and spam alerts or promotions. |
 | Keep / Mark unwanted | Save your choice and selected category locally. A later review can change it. |
 | Remember my choice | Apply the selected action to promotional or social mail from the same address. Available on eligible previews only. |
 | Minus / Escape | Minimise the panel. Escape from message details first returns to the list. |
@@ -73,7 +83,7 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
-The v0.5.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. Repeated runs left the conversation list in place. Rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
+The v0.6.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 
@@ -83,7 +93,7 @@ The unchanged v0.2.0 detector flagged **215 of 259 spam messages** and **3 of 51
 
 - **activeTab** and **scripting** let ThreadGuard read the Gmail list you select when you request a scan or compatibility check. There is no persistent Gmail host permission or automatic polling.
 - A regular scan reads up to 200 loaded conversation rows. It records sender, subject, snippet, available read status, scan time and a derived identifier. While the overlay is present it checks scanned rows for changes so it can remove stale badges. The extension does not open messages or attachments. Times shown for Gmail reflect the scan time.
-- **storage** holds the most recent list, up to 1,000 reviews across modes, category rules and sender preferences. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
+- **storage** holds the most recent list, up to 1,000 reviews across modes, category rules and sender preferences. A phishing review retains the displayed sender to distinguish changed previews. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
 - No external inference endpoint, advertising or telemetry. Exported JSON can include private previews and codes. Keep it private and never attach real mail to an issue.
 - Gmail layout changes or hidden snippets may reduce coverage. If no rows appear, open a loaded Gmail inbox or label and try again.
 

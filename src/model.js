@@ -1,3 +1,4 @@
+import { phishingSignals } from './phishing.js';
 import { vectorize, spamScore, decodeWeights } from './features.js';
 import { SPAM_DATA } from './weights.js';
 import { CATEGORIES, SEEDS } from './seeds.js';
@@ -84,7 +85,11 @@ export function analyzeMessage(message, model, preferences = {}, feedback = [], 
   const prediction = classify(text, model);
   const key = senderKey(message.sender);
   const address = ruleAddress(message);
-  const correction = feedback.find(f => f.id === message.id);
+  const warnings = phishingSignals(message, address);
+  // A Gmail thread can gain a new reply while retaining its thread ID.
+  // A decision on an earlier preview must not resolve a new warning.
+  const correction = feedback.find(f => f.id === message.id && ((!warnings.length && !f.reviewedSender) ||
+    (f.reviewedSender === message.sender && f.subject === message.subject && f.text === text.slice(0, 700))));
   const alert = spamAlert(text);
   const spam = prediction.category === 'spam';
   const sensitive = security.test(message.subject);
@@ -92,13 +97,15 @@ export function analyzeMessage(message, model, preferences = {}, feedback = [], 
   const context = sensitive ? 'important' : isReceipt ? 'transactional' : null;
   const category = correction?.category || (spam ? 'spam' : context || prediction.category);
   const uncertain = prediction.confidence < 0.45 || prediction.matchedTokens < 2;
-  const ruleCategories = address && !alert && !spam && !context ? RULE_CATEGORIES : [];
+  const ruleCategories = address && !warnings.length && !alert && !spam && !context ? RULE_CATEGORIES : [];
   let decision = null;
   let suggested = 'review';
   let reason;
   if (correction) {
     decision = suggested = correction.decision;
     reason = 'Your feedback';
+  } else if (warnings.length) {
+    reason = 'Possible phishing';
   } else if (alert || spam) {
     reason = alert ? 'Potential spam' : 'Spam category match';
   } else if (sensitive) {
@@ -126,6 +133,6 @@ export function analyzeMessage(message, model, preferences = {}, feedback = [], 
     }
   }
   return { ...message, category, confidence: prediction.confidence, matchedTokens: prediction.matchedTokens,
-    decision, suggested, modelCategory: prediction.category, alert, reason, ruleCategories,
+    decision, suggested, modelCategory: prediction.category, alert, warnings, reason, ruleCategories,
     evidence: correction || category !== prediction.category ? [] : prediction.evidence };
 }

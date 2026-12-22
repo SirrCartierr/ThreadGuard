@@ -23,6 +23,10 @@ async function renderPopup() {
   el('mode').textContent = demo ? 'DEMO INBOX' : 'LATEST GMAIL SCAN';
   el('count').textContent = pending;
   el('summary').textContent = rows.length + ' analysed · ' + rows.filter(m => m.alert).length + ' potential spam';
+  const count = rows.filter(m => m.warnings.length).length;
+  el('phishing').hidden = !count;
+  el('phishing').textContent = 'Review ' + count + ' phishing warning' + (count === 1 ? '' : 's') + ' →';
+  el('phishing').onclick = () => open('phishing');
   el('review').onclick = () => open(pending ? 'review' : 'inbox');
 }
 el('scan').onclick = async () => {

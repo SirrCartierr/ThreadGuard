@@ -37,7 +37,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
     return el;
   }
   const capital = s => s.slice(0,1).toUpperCase() + s.slice(1);
-  const badgeLabel = item => item.decision ? (item.decision === 'keep' ? 'Kept' : 'Unwanted') :
+  const badgeLabel = item => item.warnings.length ? 'Phishing risk' : item.decision ? (item.decision === 'keep' ? 'Kept' : 'Unwanted') :
     item.alert ? 'Spam alert' : capital(item.category);
   const sheets = new Map();
   function shadow(host, text) {
@@ -110,7 +110,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
 
   const filters = [
     ['all','All',() => true], ['review','Review',i => i.suggested === 'review'],
-    ['alert','Alerts',i => i.alert], ['offers','Offers',i => i.category === 'promotional']
+    ['alert','Alerts',i => i.alert || i.warnings.length], ['offers','Offers',i => i.category === 'promotional']
   ];
   function setOpen(value) {
     open = value;
@@ -157,7 +157,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
       node.wrapper.style.setProperty('display', badgesOn ? 'inline-flex' : 'none', 'important');
       node.badge.textContent = badgeLabel(item);
       node.badge.title = 'Review in ThreadGuard';
-      node.badge.className = item.alert && !item.decision ? 'spam' : item.category;
+      node.badge.className = item.warnings.length || (item.alert && !item.decision) ? 'spam' : item.category;
     }
   }
   function summary(item) {
@@ -165,7 +165,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
     const row = button('', 'message', () => inspect(item.id));
     const line = create('span','line');
     line.append(create('strong','sender',message.sender.replace(/\s*<[^>]+>$/, '') || message.sender),
-      create('span',item.alert ? 'tag warning' : 'tag',badgeLabel(item)));
+      create('span',item.warnings.length || item.alert ? 'tag warning' : 'tag',badgeLabel(item)));
     row.append(line,create('span','subject',message.subject));
     return row;
   }
@@ -175,9 +175,16 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
     const back = button('‹  Back to list','back',() => {selected = null; render();});
     box.append(back,create('h2','',message.subject),create('p','address',message.sender),
       create('p','snippet',message.snippet || 'No preview available.'));
-    if (item.alert) box.append(create('p','warning','Possible spam. Verify the sender before following links.'));
+    if (item.warnings.length) {
+      const card = create('section','risk-card');
+      const reasons = create('ul');
+      for (const reason of item.warnings) reasons.append(create('li','',reason));
+      card.append(create('strong','',item.alert ? 'Possible phishing · Spam alert' : 'Possible phishing'),
+        reasons,create('p','','Open the official app or website yourself. Avoid links in this email and keep private codes to yourself.'));
+      box.append(card);
+    } else if (item.alert) box.append(create('p','warning','Possible spam. Verify the sender before following links.'));
     box.append(create('p','reason',item.reason + ' · ' + ({keep:'Keep',filter:'Unwanted',review:'Needs review'})[item.suggested]));
-    if (item.evidence.length) box.append(create('p','evidence','Category words · ' + item.evidence.join(', ')));
+    if (!item.warnings.length && item.evidence.length) box.append(create('p','evidence','Category words · ' + item.evidence.join(', ')));
     const label = create('label','','Category');
     const select = create('select');
     for (const key of categories) {

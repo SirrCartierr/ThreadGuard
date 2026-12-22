@@ -23,7 +23,7 @@ async function fixture(t) {
     node.className = i % 2 ? 'zA zE' : 'zA yO';
     node.setAttribute('data-legacy-thread-id', String(i));
     node.innerHTML = '<span email="test@example.org"></span><span class="bog"></span><span class="y2"></span>';
-    node.children[0].textContent = mail.sender;
+    node.children[0].textContent = mail.sender.split(' <')[0];
     node.children[1].textContent = mail.subject;
     node.children[2].textContent = mail.snippet;
     w.document.body.append(node);
@@ -153,4 +153,24 @@ test('the Gmail sidebar can save a scoped rule and reset the checkbox on categor
   assert.equal(f.badge(5).textContent, 'Transactional');
   f.badge(2).click();
   assert.equal(one('.remember').hidden, true);
+});
+
+test('a non-spam sender mismatch appears in Alerts and stays visible after a one-off review', async t=>{
+  const f = await fixture(t);
+  const name = f.w.document.querySelector('.zA span[email]');
+  name.setAttribute('name','team@different.example');
+  await f.scan();
+  assert.equal(f.badge(0).textContent,'Phishing risk');
+  const one = selector => f.ui().querySelector(selector);
+  one('.bar').click();
+  f.ui().querySelectorAll('.tab')[2].click();
+  assert.equal(f.ui().querySelectorAll('.message').length,2);
+  one('.message').click();
+  assert.match(one('.risk-card').textContent,/different email address/);
+  assert.equal(one('.risk-card a'),null);
+  assert.equal(one('.remember').hidden,true);
+  one('.keep').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.state().feedback[0].decision,'keep');
+  assert.equal(f.badge(0).textContent,'Phishing risk');
 });

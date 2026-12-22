@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('dashboard rules can be created, changed and removed without losing a review', async t => {
-  const dom = new JSDOM(readFileSync('dashboard.html','utf8'), {url:'http://localhost/dashboard.html#inbox'});
+  const dom = new JSDOM(readFileSync('dashboard.html','utf8'), {url:'http://localhost/dashboard.html#phishing'});
   const {window} = dom;
   for (const key of ['window','document','FormData','location','localStorage']) {
     const original = global[key];
@@ -25,6 +25,13 @@ test('dashboard rules can be created, changed and removed without losing a revie
   };
   const tick = () => new Promise(resolve => setImmediate(resolve));
   await import('../src/dashboard.js');
+  assert.equal($('#category-filter').value,'phishing');
+  assert.equal(document.querySelectorAll('.mail-row').length,1);
+  $('.mail-row').click();
+  assert.match($('.risk-card').textContent,/financial details/);
+  assert.equal($('.remember').hidden,true);
+  $('[data-action="close"]').click();
+  change('#category-filter','all');
   $('[data-review="demo-0"]').click();
   assert.equal($('.remember').hidden, false);
   $('.remember input').click();

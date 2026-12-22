@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ThreadGuard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Private, local email classification and subscription review for Gmail.",
   "permissions": [
     "storage",
