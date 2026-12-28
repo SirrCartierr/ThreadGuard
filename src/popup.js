@@ -51,18 +51,31 @@ el('check').onclick = async () => {
   const output = el('diagnostic');
   el('check').disabled = el('scan').disabled = true;
   output.hidden = false;
+  output.dataset.status = 'busy';
+  el('check').textContent = 'Checking Gmail…';
   output.textContent = 'Checking this Gmail list without storing previews…';
   try {
-    const {ok, report:r, error} = await chrome.runtime.sendMessage({type:'TG_CHECK'});
+    const {ok, report:r, error, attempts} = await chrome.runtime.sendMessage({type:'TG_CHECK'});
     if (!ok || !r) throw new Error(error || 'Check unavailable');
     const tests = ['toolbar','sidebar','filters','detail','cleaned'];
     const failures = tests.filter(key => !r[key]);
     const pass = r.visible > 0 && r.badges === r.previews && r.previews === r.candidates && !failures.length;
     const summary = pass ? 'Gmail compatibility passed' : 'Partial Gmail compatibility';
     const metrics = r.candidates+' rows · '+r.previews+' previews · '+r.badges+' badges · '+r.visible+' in view · '+r.statusKnown+' with read status';
-    output.textContent = summary+'\n'+metrics+'\n'+(failures.length ? 'Check failed for '+failures.join(', ') :
-      'Toolbar, sidebar, filters, detail and cleanup passed.')+' No scan saved.';
+    const retry = attempts > 1 ? ' · attempt ' + attempts : '';
+    const details = failures.length ? 'Check failed for ' + failures.join(', ') + '.' :
+      'Toolbar, sidebar, filters, detail and cleanup passed.';
+    const hint = !r.cleaned ? ' Refresh Gmail to remove remaining controls.' :
+      !r.visible ? ' Scroll to a conversation and retry.' :
+      !pass ? ' Wait for the list to load fully and retry.' : '';
+    output.dataset.status = pass ? 'pass' : 'partial';
+    output.textContent = summary + retry + '\n' + metrics + '\n' + details + hint + ' No scan saved.';
   } catch (e) {
+    output.dataset.status = 'partial';
     output.textContent = e.message + ' No scan saved.';
-  } finally { el('check').disabled = el('scan').disabled = false; }
+  } finally {
+    el('check').textContent = 'Test Gmail compatibility';
+    output.scrollIntoView?.({block:'nearest'});
+    el('check').disabled = el('scan').disabled = false;
+  }
 };

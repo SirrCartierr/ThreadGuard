@@ -10,9 +10,35 @@ const gmail = url => url?.startsWith('https://mail.google.com/mail/');
 async function scanGmail(check = false) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!gmail(tab?.url)) throw new Error('Open your Gmail inbox, then click ThreadGuard in that tab.');
+  if (!check) return scanOnce(tab, false);
+
+  // A Gmail list may still be rendering or replace rows between injections.
+  // Retry only this read-only diagnostic, while the same list is active.
+  const delays = [0, 250, 550];
+  for (const [index, delay] of delays.entries()) {
+    if (delay) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      const [active] = await chrome.tabs.query({ active:true, currentWindow:true });
+      if (active?.id !== tab.id || active.url !== tab.url) {
+        throw new Error('The active Gmail list changed. Start the check again from the list you want to test.');
+      }
+    }
+    const result = await scanOnce(tab, true);
+    const r = result?.report;
+    if (!r) continue;
+    const incomplete = !r.visible || r.badges !== r.previews || r.previews !== r.candidates;
+    if (!incomplete || !r.cleaned || index === delays.length - 1) {
+      return {...result, attempts:index + 1};
+    }
+  }
+  throw new Error('No stable Gmail rows found. Open a populated inbox or label, wait for it to load and try again.');
+}
+
+async function scanOnce(tab, check) {
   const target = {tabId: tab.id};
   const [scan] = await chrome.scripting.executeScript({target, files:['src/gmail.js']});
   const messages = scan?.result?.messages;
+  if (!messages?.length && check) return null;
   if (!messages?.length) throw new Error('Open a loaded Gmail message list and try scanning again.');
   const state = await loadState();
   state.liveMessages = [...new Map(messages.map(message => [message.id, message])).values()];
@@ -34,7 +60,8 @@ async function scanGmail(check = false) {
     });
     if (check) {
       const report = result?.result;
-      if (!report || typeof report.badges !== 'number') throw new Error('The Gmail list changed. Try again.');
+      if (report === false) return null;
+      if (typeof report?.badges !== 'number') throw new Error('Missing layout report.');
       return {report: {
         candidates: scan.result.candidates, previews:state.liveMessages.length,
         statusKnown:state.liveMessages.filter(row => typeof row.unread === 'boolean').length,

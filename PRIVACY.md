@@ -1,6 +1,6 @@
 # ThreadGuard privacy policy
 
-Effective 28 December 2026 · Version 0.8.0
+Effective 28 December 2026 · Version 0.9.0
 
 ThreadGuard helps you review desktop Gmail conversation lists in Chrome. It runs locally when you request a scan or compatibility check. It does not require a ThreadGuard account.
 
@@ -8,7 +8,7 @@ ThreadGuard helps you review desktop Gmail conversation lists in Chrome. It runs
 
 When you start a scan, ThreadGuard checks that the active tab is Gmail and reads up to 200 loaded conversation rows. Each preview may include the sender’s name and address, subject, snippet, read status and a conversation identifier. Previews can contain sensitive information, including financial details and verification codes. ThreadGuard does not open conversations, attachments or links in email. While its overlay is present, it checks the list for changes so it can remove stale badges.
 
-A compatibility check processes the same kind of previews temporarily to test the interface. It returns counts and layout results to the popup. It does not save a scan, review or daily summary.
+A compatibility check processes the same kind of previews temporarily to test the interface. If the list is incomplete, the check can retry up to twice. Before retrying it checks that the active tab and Gmail URL still match. It returns counts and layout results to the popup. It does not save a scan, review or daily summary.
 
 ## How data is used and retained
 

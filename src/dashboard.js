@@ -3,7 +3,7 @@ import { subscriptionGroups, applyPreferences } from './subscriptions.js';
 import { trainPersonal } from './personal.js';
 import { SEED_COUNT } from './seeds.js';
 import { SPAM_DATA } from './weights.js';
-import { reviewRows, recordReview, setRule } from './review.js';
+import { createReviewCache, recordReview, setRule } from './review.js';
 import { CATEGORIES, senderKey } from './model.js';
 import { demoMessages } from './demo.js';
 import { loadState, saveState, initialState } from './store.js';
@@ -32,7 +32,11 @@ let exactSender = '';
 let listFilter = 'all';
 let filter = queueRoute ? route : 'all';
 let toastTimer;
+const dashboardRows = createReviewCache();
 let messages = [];
+let correctionQuery = '';
+let correctionPage = 0;
+let correctionMode = state.mode;
 let activeReview = null;
 const sample = demoMessages();
 const isExtension = Boolean(globalThis.chrome?.runtime?.id && globalThis.chrome?.storage?.local);
@@ -44,7 +48,12 @@ function toast(message) {
 function scopeFeedback() { return state.feedback.filter(f => f.mode === state.mode); }
 function rebuild() {
   const raw = state.mode === 'demo' ? sample : state.liveMessages;
-  messages = reviewRows(state, state.mode, raw);
+  messages = dashboardRows(state, raw);
+  if (correctionMode !== state.mode || !state.feedback.length) {
+    correctionMode = state.mode;
+    correctionPage = 0;
+    correctionQuery = '';
+  }
 }
 function senderName(sender) { return String(sender || 'Unknown sender').replace(/\s*<[^>]+>\s*$/, '').trim() || senderKey(sender); }
 function initials(sender) { return senderName(sender).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(s => s[0]).join('').toUpperCase() || '?'; }
@@ -257,6 +266,21 @@ function ruleList() {
       </select></div>`).join('') || '<p class="empty">To add a rule, open a promotional or social email and select “Remember my choice” before saving.</p>'}
     </section>`;
 }
+function correctionList(feedback) {
+  if (!feedback.length) return '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>';
+  const term = correctionQuery.trim().toLowerCase();
+  const results = feedback.filter(f => `${f.subject} ${f.sender} ${f.category}`.toLowerCase().includes(term)).reverse();
+  const size = 25;
+  correctionPage = Math.max(0, Math.min(correctionPage, Math.ceil(results.length / size) - 1));
+  const start = correctionPage * size;
+  const end = Math.min(start + size, results.length);
+  const count = results.length ? `${start + 1}–${end} of ${results.length}` : 'No matching corrections';
+  return `<div class="correction-pages">
+    <span role="status">${count}</span>
+    ${results.length > size ? `<button class="text-button" data-corrections="-1" ${start ? '' : 'disabled'}>Newer</button>
+    <button class="text-button" data-corrections="1" ${end === results.length ? 'disabled' : ''}>Older</button>` : ''}
+    </div>` + results.slice(start,end).map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(f.sender)} · ${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div><button class="text-button" data-forget="${esc(f.id)}" aria-label="Forget review for ${esc(f.subject)}">Forget</button></div>`).join('');
+}
 function learning() {
   const feedback = scopeFeedback();
   const paused = state.personalPaused?.[state.mode] === true;
@@ -274,7 +298,10 @@ function learning() {
     </section>
     ${ruleList()}
     <section class="panel full-panel"><div class="panel-heading"><div><h2>Recent corrections</h2><p>Open an email in review to change its category or preference.</p></div><button class="text-button" data-page="inbox">Review emails ${icon('arrow', 16)}</button></div>
-    ${feedback.slice().reverse().map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div><button class="text-button" data-forget="${esc(f.id)}" aria-label="Forget review for ${esc(f.subject)}">Forget</button></div>`).join('') || '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>'}
+    ${feedback.length ? `<div class="correction-tools">
+      <label class="search-box">${icon('search',18)}<input type="search" id="correction-search" aria-label="Search corrections" placeholder="Search by subject, sender or category" value="${esc(correctionQuery)}"></label>
+    </div>` : ''}
+    <div id="correction-list">${correctionList(feedback)}</div>
     <p class="panel-note">The spam detector runs on this device. A separate category model learns from ${SEED_COUNT} English and Malay examples and your reviews. Your corrections stay in this workspace and never retrain the shared detector.</p></section>`;
 }
 function settings() {
@@ -332,6 +359,14 @@ function scan() {
 document.addEventListener('click', async event => {
   const target = event.target.closest('button'); if (!target) return;
   try {
+    if (target.dataset.corrections) {
+      correctionPage += Number(target.dataset.corrections);
+      $('#correction-list').innerHTML = correctionList(scopeFeedback());
+      const button = document.querySelector(`[data-corrections="${target.dataset.corrections}"]:enabled`) ||
+        document.querySelector('[data-corrections]:enabled');
+      button?.focus({preventScroll:true});
+      return;
+    }
     if (target.dataset.day) {
       const day = weekView(state,messages).find(d=>d.day === target.dataset.day);
       if (!day?.total) { render(); return; }
@@ -423,6 +458,11 @@ document.addEventListener('change', async event => {
   }
 });
 document.addEventListener('input', event => {
+  if (event.target.id === 'correction-search') {
+    correctionQuery = event.target.value;
+    correctionPage = 0;
+    $('#correction-list').innerHTML = correctionList(scopeFeedback());
+  }
   if (event.target.id === 'search') {
     exactSender = ''; query = event.target.value;
     const list = filteredMessages(); $('#inbox-list').innerHTML = list.map(row).join('') || '<p class="empty">No matching emails.</p>';

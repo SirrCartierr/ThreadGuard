@@ -37,6 +37,7 @@
     });
   }
   // Handles stay in Chrome's isolated world. Only previews cross the worker boundary.
-  globalThis.__tgRows = { handles, url:globalThis.location?.href };
+  if (handles.size) globalThis.__tgRows = { handles, url:globalThis.location?.href };
+  else delete globalThis.__tgRows;
   return { messages, candidates:rows.length };
 })();

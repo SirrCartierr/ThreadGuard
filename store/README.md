@@ -36,6 +36,14 @@ Requires desktop Gmail for live scans. A scan covers up to 200 loaded conversati
 3. Open **Subscriptions** and select **Unsubscribe help** for a sample sender. The demo cannot launch a live unsubscribe flow.
 4. In desktop Gmail, run **Test Gmail compatibility** for a temporary check. To test saved counts, use **Scan this Gmail tab** on a dedicated test inbox and inspect Overview. Clear test data in Settings.
 
+## Promotional artwork
+
+![ThreadGuard on a crimson web](marquee.png)
+
+[Small tile, 440 × 280](small.png) · [Marquee, 1400 × 560](marquee.png)
+
+Both PNGs use the extension’s spider mark and a generated web background. They contain no inbox data. Upload them separately from the extension package. The listing also needs screenshots from the demo workspace.
+
 ## Before submission
 
 - Upload the versioned extension ZIP with manifest.json at the root. It includes the 128 px icon. Exclude training data, tests and development files.

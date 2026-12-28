@@ -2,9 +2,19 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v0.8.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.8.0/ThreadGuard-0.8.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v0.9.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.9.0/ThreadGuard-0.9.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.8.0
+## What’s new in v0.9.0
+
+**Find a correction** in Learning by subject, sender address or category. Results show the newest 25 first. Use **Older** and **Newer** to move through the list, or **Forget** to remove one review and its training example. Search stays in the dashboard and clears when you change workspaces.
+
+**Faster navigation** reuses the current analysis while you switch views. New scans, reviews, preferences, rules and changes to personal matching refresh the results. The dashboard keeps only the current result in memory.
+
+**Test Gmail compatibility** can now retry twice when Gmail is still loading or replacing rows. The popup shows the attempt number after a retry and suggests what to do if the layout check is incomplete. A change of active tab or Gmail URL cancels the retry. A regular saved scan still runs once.
+
+The [store listing draft and promotional artwork](store/README.md) are available for review. Install the GitHub build as an unpacked extension using the steps below.
+
+## Weekly insights and subscriptions
 
 **Weekly insights** shows the latest saved Gmail scan from each of the past seven local calendar days. Select a bar to see how many conversations were flagged, needed review or were classified as promotional. A dash indicates a day without a scan. The chart counts loaded previews at scan time. It cannot measure all incoming mail or deduplicate conversations across days. The demo uses clearly labelled illustrative data.
 
@@ -112,9 +122,9 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
-The v0.8.0 suite includes 50 automated checks covering daily snapshots, retention, subscription filters, sender safeguards and existing features. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
+The v0.9.0 suite includes 60 automated checks covering delayed Gmail rows, tab and account changes, saved data, dashboard updates, searching 1,000 reviews, daily summaries and sender safeguards. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
 
-The v0.7.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
+The v0.9.0 compatibility check passed twice on the first attempt in one authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 

@@ -287,3 +287,14 @@ option{background:#1e1923}
 .guide-address{margin:18px 0 14px;font:13px var(--mono);color:#f3bbc8;overflow-wrap:anywhere}
 .guide .setting-actions .button{margin:0}
 @media(max-width:720px){.week-panel .panel-heading{flex-wrap:wrap}.week-body{grid-template-columns:1fr;padding:0 14px 14px;gap:12px}.list-filters{padding:0 14px 15px}.list-actions{flex-direction:row;gap:14px}.week-chart button{font-size:11px}.week-detail{padding:12px 14px}}
+
+/* Keep correction search and navigation independent of the long review list. */
+.correction-tools{padding:0 22px 12px}
+.correction-tools .search-box{max-width:none}
+.correction-pages{display:flex;align-items:center;gap:16px;padding:2px 22px 15px;color:#c8c0cd;font-size:12px;font-variant-numeric:tabular-nums}
+.correction-pages span{margin-right:auto}
+.correction-pages button:disabled{color:var(--muted);cursor:default}
+#correction-list .sender-info span{overflow-wrap:anywhere}
+.popup #diagnostic[data-status="pass"]{background:linear-gradient(135deg,#39cd9c1a,#ffffff08);border-color:#5fdbb84d}
+.popup #diagnostic[data-status="partial"]{background:linear-gradient(135deg,#f5a85a1a,#ffffff08);border-color:#f5a85a55}
+.popup #diagnostic::first-line{font-weight:650;color:white}

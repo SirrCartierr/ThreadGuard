@@ -85,3 +85,42 @@ test('dashboard rules can be created, changed and removed without losing a revie
   $('[data-open-queue="personal"]').click();
   assert.equal($('.mail-row'),null);
 });
+
+test('Learning searches 1,000 corrections, paginates newest first and forgets a filtered review', async t => {
+  const {window} = new JSDOM(readFileSync('dashboard.html','utf8'), {url:'http://localhost/dashboard.html#learning'});
+  for (const key of ['window','document','location','localStorage','confirm']) {
+    const original = global[key];
+    global[key] = window[key];
+    t.after(() => { global[key] = original; });
+  }
+  t.after(() => window.close());
+  global.confirm = () => true;
+  const feedback = Array.from({length:1000},(_,i)=>({
+    id:'sample-'+i,mode:'demo',subject:'Sample '+i,sender:'sender'+i+'@example.org',
+    category:i===1?'social':'other',decision:'keep',text:'Review local demo messages'
+  }));
+  localStorage.setItem('threadguard.v1',JSON.stringify({feedback}));
+  await import('../src/dashboard.js?paging');
+  const $ = q=>document.querySelector(q);
+  const search = value=>{
+    const input = $('#correction-search');
+    input.value = value;
+    input.dispatchEvent(new window.Event('input',{bubbles:true}));
+    assert.equal($('#correction-search'),input);
+  };
+  assert.equal(document.querySelectorAll('[data-forget]').length,25);
+  assert.equal($('[data-forget]').dataset.forget,'sample-999');
+  $('[data-corrections="1"]').click();
+  assert.equal($('[data-forget]').dataset.forget,'sample-974');
+  search('SOCIAL');
+  assert.equal($('[data-forget]').dataset.forget,'sample-1');
+  search('Sample 444');
+  assert.equal($('[data-forget]').dataset.forget,'sample-444');
+  search('sender0@');
+  assert.equal($('[data-forget]').dataset.forget,'sample-0');
+  $('[data-forget]').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match($('#correction-list').textContent,/No matching/);
+  search('');
+  assert.match($('.correction-pages').textContent,/1–25 of 999/);
+});
