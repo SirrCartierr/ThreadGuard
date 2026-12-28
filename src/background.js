@@ -1,3 +1,4 @@
+import { recordSnapshot } from './insights.js';
 import { loadState, saveState } from './store.js';
 import { annotations, recordReview } from './review.js';
 import { mountPanel } from './panel.js';
@@ -19,8 +20,11 @@ async function scanGmail(check = false) {
   state.lastScan = Date.now();
   state.scanId = crypto.randomUUID();
   state.scanTab = tab.id;
-  if (!check) await saveState(state);
   const items = annotations(state, 'live', state.liveMessages);
+  if (!check) {
+    recordSnapshot(state, items);
+    await saveState(state);
+  }
   let mounted = false;
   try {
     // Pin the second injection to the document that supplied the rows.

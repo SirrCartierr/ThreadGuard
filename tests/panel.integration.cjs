@@ -121,6 +121,10 @@ test('compatibility check returns only aggregate measurements and preserves exis
   const message = f.state().liveMessages[0];
   await f.send({type:'TG_REVIEW',scanId:f.state().scanId,id:message.id,category:'important',decision:'keep'});
   const before = structuredClone(f.state());
+  assert.equal(before.history.length,1);
+  assert.equal(before.history[0].total,10);
+  assert.equal(before.history[0].flagged,1);
+  assert.equal(before.history[0].pending,5);
   // jsdom provides no layout engine. The actual geometry check runs in Chrome.
   f.w.Element.prototype.getBoundingClientRect = () => ({left:2,right:80,top:10,bottom:40,width:78,height:30});
   const result = await f.send({type:'TG_CHECK'}, {});

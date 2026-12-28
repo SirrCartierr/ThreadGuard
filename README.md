@@ -2,9 +2,21 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v0.7.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.7.0/ThreadGuard-0.7.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v0.8.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.8.0/ThreadGuard-0.8.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.7.0
+## What’s new in v0.8.0
+
+**Weekly insights** shows the latest saved Gmail scan from each of the past seven local calendar days. Select a bar to see how many conversations were flagged, needed review or were classified as promotional. A dash indicates a day without a scan. The chart counts loaded previews at scan time. It cannot measure all incoming mail or deduplicate conversations across days. The demo uses clearly labelled illustrative data.
+
+**Subscriptions** now filters likely lists by recurring senders, unsubscribe suggestions and senders that need checking. Batch preferences apply to the visible selection. **View emails** opens the exact sender’s previews, including any important messages or receipts. Typing in the search box returns to text search.
+
+**Unsubscribe help** explains how to use [Gmail’s subscription controls](https://support.google.com/mail/answer/15621070?hl=en). Check the account and sender first. A sender with spam or phishing signals, or missing address information, gets a caution instead of an unsubscribe guide. Suggestions require at least two list previews, all unread or all marked unwanted. A kept list message, receipt or important preview excludes the sender from proactive suggestions. ThreadGuard does not visit message links or send requests.
+
+**Settings → Weekly insights** lets you pause or clear the daily counts independently of reviews and the latest scan. A temporary compatibility check never updates this history.
+
+[Privacy policy](PRIVACY.md) · [Chrome Web Store submission draft](store/README.md)
+
+## Personal matching
 
 **Personal matches** helps spot repeat campaigns when senders change. ThreadGuard looks for similar wording in at least two conversations you marked unwanted. A closely related conversation you kept cancels the suggestion. Personal matches only request a review. They never move mail, mark it unwanted automatically or override phishing warnings.
 
@@ -100,9 +112,9 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
-The v0.7.0 suite includes 44 automated checks. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
+The v0.8.0 suite includes 50 automated checks covering daily snapshots, retention, subscription filters, sender safeguards and existing features. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
 
-The v0.6.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
+The v0.7.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 
@@ -112,7 +124,7 @@ The unchanged v0.2.0 detector flagged **215 of 259 spam messages** and **3 of 51
 
 - **activeTab** and **scripting** let ThreadGuard read the Gmail list you select when you request a scan or compatibility check. There is no persistent Gmail host permission or automatic polling.
 - A regular scan reads up to 200 loaded conversation rows. It records sender, subject, snippet, available read status, scan time and a derived identifier. While the overlay is present it checks scanned rows for changes so it can remove stale badges. The extension does not open messages or attachments. Times shown for Gmail reflect the scan time.
-- **storage** holds the most recent list, up to 1,000 reviews across modes, category rules and sender preferences. A phishing review retains the displayed sender to distinguish changed previews. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
+- **storage** holds up to seven daily count summaries, the most recent list, up to 1,000 reviews across modes, category rules and sender preferences. A phishing review retains the displayed sender to distinguish changed previews. Reviewed snippets can persist after the next scan. Demo and Gmail feedback are separate. Gmail accounts within one Chrome profile share learning and preferences.
 - No external inference endpoint, advertising or telemetry. Exported JSON can include private previews and codes. Keep it private and never attach real mail to an issue.
 - Gmail layout changes or hidden snippets may reduce coverage. If no rows appear, open a loaded Gmail inbox or label and try again.
 

@@ -10,7 +10,10 @@ test('counts repeated mailings without counting receipts from the same sender',(
   const [group] = subscriptionGroups([list,list,{...list,category:'transactional',snippet:'Unsubscribe'}]);
   assert.equal(group.count,2);
   assert.equal(group.unread,2);
-  assert.equal(group.suggestion,'Consider unsubscribing');
+  assert.equal(group.protectedCount,1);
+  assert.equal(group.candidate,false);
+  assert.match(group.suggestion,/receipts/);
+  assert.equal(subscriptionGroups([list,list])[0].suggestion,'Consider unsubscribing');
 });
 test('missing read status and spam signals change recommendations',()=>{
   assert.equal(subscriptionGroups([list,{...list,unread:null}])[0].suggestion,'Recurring sender');
@@ -26,4 +29,16 @@ test('batch preferences are reversible, local and preserve transactional mail',(
   assert.deepEqual(reviewRows(state,'live',rows).map(r=>r.decision),[null,null,null]);
   applyPreferences(state,keys,'');
   assert.deepEqual(state.preferences.demo,{});
+});
+
+test('non-list warnings, mixed mail and missing addresses suppress unsubscribe candidates',()=>{
+  const other = {...list,category:'other',subject:'Account question',warnings:['warning']};
+  for (const row of [other,{...other,warnings:[],alert:true},{...list,hasAddress:false}]) {
+    const [group] = subscriptionGroups([list,list,row]);
+    assert.equal(group.candidate,false);
+    assert.equal(group.blocked,true);
+  }
+  assert.equal(subscriptionGroups([{...list,category:'important'}]).length,0);
+  assert.equal(subscriptionGroups([list,{...list,decision:'keep'}])[0].candidate,false);
+  assert.equal(subscriptionGroups([{...list,unread:false,decision:'filter'}, {...list,decision:'filter'}])[0].candidate,true);
 });
