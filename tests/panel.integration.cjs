@@ -174,3 +174,19 @@ test('a non-spam sender mismatch appears in Alerts and stays visible after a one
   assert.equal(f.state().feedback[0].decision,'keep');
   assert.equal(f.badge(0).textContent,'Phishing risk');
 });
+
+test('personal matches appear in Gmail Alerts with an explanation and no automatic decision', async t=>{
+  const f = await fixture(t);
+  for (const i of [0,4]) {
+    f.badge(i).click();
+    f.ui().querySelector('.filter').click();
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.equal(f.badge(8).textContent,'Personal match');
+  f.ui().querySelectorAll('.tab')[2].click();
+  const rows = [...f.ui().querySelectorAll('.message')];
+  assert.equal(rows.length,2);
+  rows.find(el=>el.textContent.includes('Personal match')).click();
+  assert.match(f.ui().querySelector('.reason').textContent,/Similar to 2 messages.*Needs review/);
+  assert.equal(f.state().feedback.length,2);
+});

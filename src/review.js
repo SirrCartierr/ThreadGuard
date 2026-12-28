@@ -1,9 +1,21 @@
+import { trainPersonal } from './personal.js';
 import { analyzeMessage, trainModel, senderKey, CATEGORIES, ruleAddress, RULE_CATEGORIES } from './model.js';
 
 export function reviewRows(state, mode, rows) {
   const feedback = state.feedback.filter(item => item.mode === mode);
   const model = trainModel(feedback);
-  return rows.map(row => analyzeMessage(row, model, state.preferences[mode], feedback, state.rules?.[mode]));
+  const personal = state.personalPaused?.[mode] ? null : trainPersonal(feedback);
+  return rows.map(row => {
+    const result = analyzeMessage(row, model, state.preferences[mode], feedback, state.rules?.[mode]);
+    const eligible = !result.decision && !result.alert && !result.warnings.length &&
+      !['important','transactional','spam'].includes(result.category);
+    const matches = eligible && personal ? personal.match(row) : 0;
+    if (matches) {
+      result.suggested = 'review';
+      result.reason = 'Similar to ' + matches + ' messages you marked unwanted';
+    }
+    return {...result, matches};
+  });
 }
 
 export function setRule(state, mode, sender, category, decision) {
@@ -39,6 +51,6 @@ export function recordReview(state, mode, row, category, decision, remember = fa
 
 // Only these annotations go back to the tab that collected the previews.
 export function annotations(state, mode, rows) {
-  return reviewRows(state, mode, rows).map(({ id, category, suggested, decision, alert, warnings, reason, ruleCategories, evidence }) =>
-    ({ id, category, suggested, decision, alert, warnings, reason, ruleCategories, evidence }));
+  return reviewRows(state, mode, rows).map(({ id, category, suggested, decision, matches, alert, warnings, reason, ruleCategories, evidence }) =>
+    ({ id, category, suggested, decision, matches, alert, warnings, reason, ruleCategories, evidence }));
 }

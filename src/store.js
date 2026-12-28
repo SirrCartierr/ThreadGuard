@@ -1,6 +1,6 @@
 export const STORAGE_KEY = 'threadguard.v1';
 export function initialState() {
-  return { mode: 'demo', liveMessages: [], feedback: [], preferences: {}, rules: {}, lastScan: null };
+  return { mode: 'demo', liveMessages: [], feedback: [], preferences: {}, rules: {}, personalPaused: {}, lastScan: null };
 }
 export async function loadState() {
   if (globalThis.chrome?.storage?.local) {

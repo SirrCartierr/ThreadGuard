@@ -36,3 +36,11 @@ node --test tests/*.test.js
 ```
 
 The preparation script caches archives and previews in the ignored `training/data/` folder. Delete that folder after evaluation if you do not need the data. The training script overwrites `src/weights.js` and `training/metrics.json`. The verification script runs the packaged runtime on the test rows and compares all four counts with the committed results.
+
+## Personal matches
+
+Run `node training/personal-eval.js` with Node 24 to compare personal matching on and off with identical feedback. Each synthetic case supplies two unwanted examples and three unseen previews from different senders. One preview uses related wording, one covers a different topic and one has a receipt or security subject. The examples are hand-written in English and Malay for regression testing. They do not provide a representative accuracy estimate.
+
+The personal classifier uses a set of distinct words for each reviewed conversation. Words must contain at least three letters. It builds an inverted index per workspace and weights each word by `1 + ln((10 + N)/(10 + document frequency))`. The smoothing reduces the effect of rare words with very little feedback. A neighbour needs four shared words. Two unwanted neighbours with cosine similarity at least 0.55 are required, and a kept neighbour at or above 0.45 vetoes the match. The thresholds are engineering choices. Reused boilerplate can cause false matches, and short or reworded messages can escape matching.
+
+Only the match count and an explanation are added to the review annotations. The temporary index is discarded after analysis. The historical logistic regression weights and their benchmark are unchanged.

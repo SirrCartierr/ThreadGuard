@@ -88,8 +88,9 @@ export function analyzeMessage(message, model, preferences = {}, feedback = [], 
   const warnings = phishingSignals(message, address);
   // A Gmail thread can gain a new reply while retaining its thread ID.
   // A decision on an earlier preview must not resolve a new warning.
-  const correction = feedback.find(f => f.id === message.id && ((!warnings.length && !f.reviewedSender) ||
-    (f.reviewedSender === message.sender && f.subject === message.subject && f.text === text.slice(0, 700))));
+  const correction = feedback.find(f => f.id === message.id &&
+    (f.text === undefined || (f.sender === key && f.subject === message.subject && f.text === text.slice(0, 700))) &&
+    (warnings.length ? f.reviewedSender === message.sender : !f.reviewedSender));
   const alert = spamAlert(text);
   const spam = prediction.category === 'spam';
   const sensitive = security.test(message.subject);
@@ -125,7 +126,7 @@ export function analyzeMessage(message, model, preferences = {}, feedback = [], 
       decision = suggested = rule ? rule.decision : preference;
       reason = rule ? 'Your ' + category + ' rule for this sender' : 'Sender preference';
     } else {
-      const last = feedback.filter(f => f.sender === key && f.category === category).slice(-2);
+      const last = feedback.filter(f => f.id !== message.id && f.sender === key && f.category === category).slice(-2);
       const learned = last.length === 2 && last[0].decision === last[1].decision && last[0].decision;
       const needsReview = learned ? learned === 'filter' : ['promotional','social'].includes(category);
       suggested = needsReview ? 'review' : 'keep';

@@ -27,6 +27,10 @@ async function renderPopup() {
   el('phishing').hidden = !count;
   el('phishing').textContent = 'Review ' + count + ' phishing warning' + (count === 1 ? '' : 's') + ' →';
   el('phishing').onclick = () => open('phishing');
+  const matches = rows.filter(m => m.matches).length;
+  el('personal').hidden = !matches;
+  el('personal').textContent = matches + ' personal ' + (matches === 1 ? 'match' : 'matches') + ' →';
+  el('personal').onclick = () => open('personal');
   el('review').onclick = () => open(pending ? 'review' : 'inbox');
 }
 el('scan').onclick = async () => {

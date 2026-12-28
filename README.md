@@ -2,9 +2,25 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download current source ZIP](https://github.com/SirrCartierr/ThreadGuard/archive/refs/heads/main.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v0.7.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.7.0/ThreadGuard-0.7.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.6.0
+## What’s new in v0.7.0
+
+**Personal matches** helps spot repeat campaigns when senders change. ThreadGuard looks for similar wording in at least two conversations you marked unwanted. A closely related conversation you kept cancels the suggestion. Personal matches only request a review. They never move mail, mark it unwanted automatically or override phishing warnings.
+
+**Security review** on the Overview page shows phishing warnings, spam alerts and personal matches. Open a card to inspect its messages. **All flags** counts each conversation once, even if both spam and phishing checks fire. Pending warnings appear first.
+
+**Learning** lets you pause personal matching separately in Demo and Gmail, or forget an individual review. Pausing leaves the category model and explicit rules active. Forgetting removes the training example and its decision while preserving any separate sender or category rule. A new preview with changed text or sender address no longer inherits an earlier review solely from its Gmail thread ID.
+
+### Try it locally
+
+1. In the demo inbox, choose **Mark unwanted** for the Shopee and Lazada offers. Leave **Remember my choice** unchecked.
+2. Open **Overview → Personal matches**. The Food Delivery offer shares wording with both previews. Open it to see why it matched.
+3. Select **Learning → Pause matching** to compare the result, then resume or forget a review. Demo feedback stays separate from Gmail.
+
+The matcher builds a temporary word index from reviews already stored on the device. It ignores numbers, email addresses and common web link formats. Matching uses word overlap and cosine similarity with inverse document frequency weighting. Important and transactional classifications are excluded. See [how matching is tested](training/README.md#personal-matches) for limitations.
+
+## Phishing warnings
 
 ThreadGuard now highlights possible phishing in the Gmail sidebar and dashboard. Open **Alerts** in the sidebar or select **Phishing warnings** in Email review. When the current workspace contains flagged previews, the popup offers a shortcut to that filter.
 
@@ -59,7 +75,7 @@ The diagnostic processes previews in memory, returns counts and checks to the po
 | Control | Effect |
 |---|---|
 | Badges | Show or hide the labels beside scanned subjects. |
-| All / Review / Alerts / Offers | Browse scanned previews, pending reviews, phishing and spam alerts or promotions. |
+| All / Review / Alerts / Offers | Browse scanned previews, pending reviews, phishing, spam and personal alerts, or promotions. |
 | Keep / Mark unwanted | Save your choice and selected category locally. A later review can change it. |
 | Remember my choice | Apply the selected action to promotional or social mail from the same address. Available on eligible previews only. |
 | Minus / Escape | Minimise the panel. Escape from message details first returns to the list. |
@@ -76,12 +92,15 @@ This is an unpacked Chrome prototype. A Chrome Web Store listing and other brows
 | Spam alerts | Checks the subject and preview with a local logistic regression model. |
 | Email review | Sorts messages into important, transactional, promotional, social, spam or other. A category is separate from a spam alert. |
 | Subscriptions | Ranks potential lists in the latest scan, shows available unread counts and lets you review sender preferences in bulk. It cannot establish consent, inactivity or recoverable storage. |
+| Personal matches | Finds recurring unwanted wording across senders using reviews from the active workspace. |
 | Learning | Updates the category classifier from your corrections and considers your last two matching sender and category decisions. |
 | Settings | Switches between demo and Gmail, exports local data or clears it. |
 
 For example, you can mark a shop’s promotions as unwanted and keep its receipts. Review decisions are local. ThreadGuard never sends, deletes, archives, blocks or unsubscribes from email.
 
 ## What we tested
+
+The v0.7.0 suite includes 44 automated checks. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
 
 The v0.6.0 compatibility check passed in an authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
@@ -103,6 +122,7 @@ Load the repository root directly in Chrome. There is no build step or runtime d
 
 ```sh
 node --test tests/*.test.js
+node training/personal-eval.js
 ```
 
 To try the sample dashboard in a browser, run `python3 -m http.server 8817 --bind 127.0.0.1` from the project folder and visit [the local demo](http://127.0.0.1:8817/dashboard.html). Gmail scanning requires the extension. See [training](training/README.md) to reproduce the model.

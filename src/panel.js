@@ -38,7 +38,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
   }
   const capital = s => s.slice(0,1).toUpperCase() + s.slice(1);
   const badgeLabel = item => item.warnings.length ? 'Phishing risk' : item.decision ? (item.decision === 'keep' ? 'Kept' : 'Unwanted') :
-    item.alert ? 'Spam alert' : capital(item.category);
+    item.alert ? 'Spam alert' : item.matches ? 'Personal match' : capital(item.category);
   const sheets = new Map();
   function shadow(host, text) {
     const root = host.attachShadow({mode:demo ? 'open' : 'closed'});
@@ -110,7 +110,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
 
   const filters = [
     ['all','All',() => true], ['review','Review',i => i.suggested === 'review'],
-    ['alert','Alerts',i => i.alert || i.warnings.length], ['offers','Offers',i => i.category === 'promotional']
+    ['alert','Alerts',i => i.alert || i.warnings.length || i.matches], ['offers','Offers',i => i.category === 'promotional']
   ];
   function setOpen(value) {
     open = value;
@@ -157,7 +157,7 @@ export function mountPanel({items, scanId, css, categories, check = false}, demo
       node.wrapper.style.setProperty('display', badgesOn ? 'inline-flex' : 'none', 'important');
       node.badge.textContent = badgeLabel(item);
       node.badge.title = 'Review in ThreadGuard';
-      node.badge.className = item.warnings.length || (item.alert && !item.decision) ? 'spam' : item.category;
+      node.badge.className = item.warnings.length || (item.alert && !item.decision) ? 'spam' : item.matches ? 'social' : item.category;
     }
   }
   function summary(item) {

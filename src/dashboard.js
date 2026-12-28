@@ -1,4 +1,5 @@
 import { subscriptionGroups, applyPreferences } from './subscriptions.js';
+import { trainPersonal } from './personal.js';
 import { SEED_COUNT } from './seeds.js';
 import { SPAM_DATA } from './weights.js';
 import { reviewRows, recordReview, setRule } from './review.js';
@@ -14,7 +15,16 @@ const colors = { important: '#53c7a0', transactional: '#72a6f7', promotional: '#
 const pages = [ ['overview', 'Overview', 'overview'], ['inbox', 'Email review', 'inbox'], ['subscriptions', 'Subscriptions', 'repeat'], ['learning', 'Learning', 'brain'], ['settings', 'Settings', 'settings'] ];
 let state = await loadState();
 const route = location.hash.slice(1);
-const queueRoute = ['review','phishing'].includes(route);
+const queues = {
+  review: {label:'Needs review', test:m => m.suggested === 'review'},
+  flagged: {label:'All flags', test:m => m.warnings.length || m.alert || m.matches},
+  phishing: {label:'Phishing warnings', test:m => m.warnings.length},
+  alerts: {label:'Spam alerts', test:m => m.alert},
+  personal: {label:'Personal matches', test:m => m.matches},
+  filter: {label:'Marked unwanted', test:m => m.suggested === 'filter'},
+  keep: {label:'Kept or suggested keep', test:m => m.suggested === 'keep'}
+};
+const queueRoute = Object.hasOwn(queues,route);
 let page = queueRoute ? 'inbox' : pages.find(p => p[0] === route)?.[0] || 'overview';
 let query = '';
 let filter = queueRoute ? route : 'all';
@@ -82,7 +92,7 @@ function statCard(symbol, title, value, detail, tone) {
 }
 function row(m) {
   const name = senderName(m.sender);
-  return `<button class="mail-row" data-review="${esc(m.id)}"><span class="avatar ${esc(m.category)}">${esc(initials(m.sender))}</span><span class="mail-info"><strong>${esc(name)}</strong><span>${esc(m.subject)}</span></span><span class="row-chip">${m.warnings.length ? '<span class="chip spam">Phishing risk</span>' : m.alert && !m.decision ? '<span class="chip spam">Spam alert</span>' : m.decision ? '<span class="choice">' + (m.decision === 'filter' ? 'Unwanted' : 'Kept') + '</span>' : chip(m.category)}</span><span class="row-time">${displayTime(m.receivedAt)}</span><span class="row-arrow">${icon('arrow', 16)}</span></button>`;
+  return `<button class="mail-row" data-review="${esc(m.id)}"><span class="avatar ${esc(m.category)}">${esc(initials(m.sender))}</span><span class="mail-info"><strong>${esc(name)}</strong><span>${esc(m.subject)}</span></span><span class="row-chip">${m.warnings.length ? '<span class="chip spam">Phishing risk</span>' : m.matches ? '<span class="chip social">Personal match</span>' : m.alert && !m.decision ? '<span class="chip spam">Spam alert</span>' : m.decision ? '<span class="choice">' + (m.decision === 'filter' ? 'Unwanted' : 'Kept') + '</span>' : chip(m.category)}</span><span class="row-time">${displayTime(m.receivedAt)}</span><span class="row-arrow">${icon('arrow', 16)}</span></button>`;
 }
 function mixPanel() {
   const counts = Object.fromEntries(CATEGORIES.map(c => [c, messages.filter(m => m.category === c).length]));
@@ -93,24 +103,49 @@ function mixPanel() {
   const gradient = stops.length ? `conic-gradient(${stops.join(',')})` : '#282a35';
   return `<section class="panel mix-panel"><div class="panel-heading"><div><h2>Classification mix</h2><p>Distribution of analysed emails</p></div></div><div class="donut" style="--mix:${gradient}" role="img" aria-label="Classification distribution"><div><strong>${messages.length}</strong><span>emails</span></div></div><div class="legend">${CATEGORIES.map(c => `<div><span><i style="background:${colors[c]}"></i>${labels[c]}</span><strong>${counts[c]}</strong></div>`).join('')}</div></section>`;
 }
+function securityPanel() {
+  const flagged = messages.filter(queues.flagged.test);
+  const pending = flagged.filter(queues.review.test).length;
+  const cards = [
+    ['phishing','alert','Sender and preview checks'],
+    ['alerts','shield','On-device spam detector'],
+    ['personal','brain',state.personalPaused?.[state.mode] ? 'Paused in Learning' : 'Similar to unwanted mail']
+  ];
+  return `<section class="panel security-panel">
+    <div class="panel-heading"><div><h2>Security review</h2>
+    <p>${messages.length} analysed · ${flagged.length} flagged · ${pending} awaiting review</p></div>
+    <button class="text-button" data-open-queue="flagged">All flags ${icon('arrow',16)}</button></div>
+    <div class="signal-grid">${cards.map(([id,symbol,detail]) => {
+      const count = messages.filter(queues[id].test).length;
+      return `<button class="signal ${id}" data-open-queue="${id}">
+        <span class="signal-icon">${icon(symbol,21)}</span>
+        <span class="signal-info"><strong>${queues[id].label}</strong><small>${detail}</small></span>
+        <b>${count}</b></button>`;
+    }).join('')}</div>
+    ${flagged.some(m => m.alert && m.warnings.length) ? '<p class="overlap">Some messages have both warnings. All flags counts each email once.</p>' : ''}
+    </section>`;
+}
 function overview() {
   const review = messages.filter(m => m.suggested === 'review').length;
-  const alerts = messages.filter(m => m.alert || m.warnings.length).length;
-  const phishing = messages.filter(m => m.warnings.length).length;
-  const senders = new Set(messages.map(m => senderKey(m.sender))).size;
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Overview</h1></div><span class="date-label">${icon('clock', 16)}${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())}</span></div>
     <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready for your first scan'}</h2><p>${state.mode === 'demo' ? 'Try the sidebar with sample messages or review the queue here.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse your first list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
-    <div class="stats-grid">${statCard('mail', 'Emails analysed', messages.length, state.mode === 'demo' ? 'Sample messages' : 'Saved scan results', 'neutral')}${statCard('filter', 'Needs review', review, 'Suggested for review', 'amber')}${statCard('alert', 'Flagged emails', alerts, phishing + ' with phishing warnings', 'red')}${statCard('repeat', 'Senders detected', senders, 'Unique senders', 'violet')}</div>
+    ${securityPanel()}
     <div class="overview-grid"><section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent emails</h2><p>${state.mode === 'demo' ? 'Sample inbox activity' : 'Most recently scanned'}</p></div><button class="text-button" data-page="inbox">View all ${icon('arrow', 16)}</button></div><div class="mail-list">${messages.slice(0, 6).map(row).join('') || '<p class="empty">Scan Gmail to see messages here.</p>'}</div></section>${mixPanel()}</div>`;
 }
 function filteredMessages() {
-  return messages.filter(m => (filter === 'all' || (filter === 'phishing' ? m.warnings.length : filter === 'alerts' ? m.alert : ['review','filter','keep'].includes(filter) ? m.suggested === filter : m.category === filter)) &&
+  const matches = queues[filter]?.test || (m => filter === 'all' || m.category === filter);
+  const list = messages.filter(m => matches(m) &&
     `${m.sender} ${m.subject} ${m.snippet}`.toLowerCase().includes(query.toLowerCase()));
+  if (['flagged','phishing','alerts','personal','review'].includes(filter)) {
+    const priority = m => (m.decision ? 4 : 0) + (m.warnings.length ? 0 : m.alert ? 1 : m.matches ? 2 : 3);
+    list.sort((a,b) => priority(a) - priority(b));
+  }
+  return list;
 }
 function inbox() {
   const list = filteredMessages();
   return `<div class="page-title"><div><div class="eyebrow">MESSAGE WORKSPACE</div><h1>Email review</h1><p>Inspect predictions and teach ThreadGuard your preferences.</p></div><button class="button primary" data-action="scan">${icon('scan', 18)}How to scan</button></div>
-    <section class="panel full-panel"><div class="toolbar"><label class="search-box">${icon('search', 18)}<input id="search" type="search" placeholder="Search emails" value="${esc(query)}"></label><select id="category-filter" aria-label="Filter emails"><option value="all">All categories</option><option value="review" ${filter === 'review' ? 'selected' : ''}>Needs review</option><option value="phishing" ${filter === 'phishing' ? 'selected' : ''}>Phishing warnings</option><option value="alerts" ${filter === 'alerts' ? 'selected' : ''}>Spam alerts</option><option value="filter" ${filter === 'filter' ? 'selected' : ''}>Marked unwanted</option><option value="keep" ${filter === 'keep' ? 'selected' : ''}>Kept or suggested keep</option>${CATEGORIES.map(c => `<option value="${c}" ${filter === c ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></div><div id="inbox-list" class="mail-list">${list.map(row).join('') || '<p class="empty">No matching emails.</p>'}</div></section>`;
+    <section class="panel full-panel"><div class="toolbar"><label class="search-box">${icon('search', 18)}<input id="search" type="search" placeholder="Search emails" value="${esc(query)}"></label><select id="category-filter" aria-label="Filter emails"><option value="all">All categories</option>${Object.entries(queues).map(([id,q]) => `<option value="${id}" ${filter === id ? 'selected' : ''}>${q.label}</option>`).join('')}${CATEGORIES.map(c => `<option value="${c}" ${filter === c ? 'selected' : ''}>${labels[c]}</option>`).join('')}</select></div><div id="inbox-list" class="mail-list">${list.map(row).join('') || '<p class="empty">No matching emails.</p>'}</div></section>`;
 }
 function subscriptions() {
   const groups = subscriptionGroups(messages);
@@ -162,11 +197,22 @@ function ruleList() {
 }
 function learning() {
   const feedback = scopeFeedback();
+  const paused = state.personalPaused?.[state.mode] === true;
+  const {unwanted} = trainPersonal(feedback);
+  const status = paused ? 'Paused' : unwanted < 2 ? 'Needs more examples' : 'Active';
   return `<div class="page-title"><div><div class="eyebrow">LOCAL MODEL</div><h1>Learning</h1><p>See how your corrections shape the local classifier.</p></div></div>
     <div class="stats-grid learning-stats">${statCard('brain', 'Spam detector', SPAM_DATA.training.toLocaleString('en-US'), 'Historical training emails', 'violet')}${statCard('check', 'Your corrections', feedback.length, 'In this workspace', 'neutral')}</div>
+    <section class="panel full-panel settings-panel personal-settings">
+      <div class="personal-heading"><h2>Personal matches</h2>
+      <button class="button secondary" data-action="toggle-personal">${paused ? 'Resume matching' : 'Pause matching'}</button></div>
+      <p><strong>${status}</strong> · ${unwanted} usable unwanted ${unwanted === 1 ? 'review' : 'reviews'}</p>
+      <p>ThreadGuard suggests review when a preview resembles at least two emails you marked unwanted. A close match to a kept email cancels that suggestion. Pausing affects only this feature in this workspace.</p>
+      ${state.mode === 'demo' ? '<p>Try marking the Shopee and Lazada offers unwanted. Look for Food Delivery under Personal matches.</p>' : ''}
+      <button class="text-button" data-open-queue="personal">View matches ${icon('arrow',16)}</button>
+    </section>
     ${ruleList()}
     <section class="panel full-panel"><div class="panel-heading"><div><h2>Recent corrections</h2><p>Open an email in review to change its category or preference.</p></div><button class="text-button" data-page="inbox">Review emails ${icon('arrow', 16)}</button></div>
-    ${feedback.slice().reverse().map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div></div>`).join('') || '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>'}
+    ${feedback.slice().reverse().map(f => `<div class="sender-row"><span class="avatar ${esc(f.category)}">${icon('check', 18)}</span><div class="sender-info"><strong>${esc(f.subject)}</strong><span>${esc(labels[f.category])} · ${f.decision === 'filter' ? 'Marked unwanted' : 'Keep'}</span></div><button class="text-button" data-forget="${esc(f.id)}" aria-label="Forget review for ${esc(f.subject)}">Forget</button></div>`).join('') || '<p class="empty">No corrections yet. Open an email and save a review to teach the model.</p>'}
     <p class="panel-note">The spam detector runs on this device. A separate category model learns from ${SEED_COUNT} English and Malay examples and your reviews. Your corrections stay in this workspace and never retrain the shared detector.</p></section>`;
 }
 function settings() {
@@ -219,6 +265,26 @@ function scan() {
 document.addEventListener('click', async event => {
   const target = event.target.closest('button'); if (!target) return;
   try {
+    if (target.dataset.openQueue) {
+      page = 'inbox'; filter = target.dataset.openQueue; query = '';
+      render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); return;
+    }
+    if (target.dataset.forget || target.dataset.action === 'toggle-personal') {
+      const next = structuredClone(state);
+      const mode = next.mode;
+      if (target.dataset.forget) {
+        if (!confirm('Forget this review and its training example? Sender preferences and category rules will stay in place.')) return;
+        next.feedback = next.feedback.filter(f => f.mode !== mode || f.id !== target.dataset.forget);
+      } else {
+        next.personalPaused ??= {};
+        next.personalPaused[mode] = !next.personalPaused[mode];
+      }
+      await saveState(next);
+      state = next;
+      render();
+      toast(target.dataset.forget ? 'Review forgotten.' : next.personalPaused[mode] ? 'Personal matching paused.' : 'Personal matching resumed.');
+      return;
+    }
     if (target.dataset.page) { page = target.dataset.page; query = ''; filter = target.dataset.queue && messages.some(m => m.suggested === 'review') ? 'review' : 'all'; render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); return; }
     if (target.dataset.inspect) {
       page = 'inbox'; query = target.dataset.inspect; filter = 'all'; render(); window.scrollTo(0,0); return;
