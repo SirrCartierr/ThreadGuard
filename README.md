@@ -2,7 +2,7 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v1.0.1](https://github.com/SirrCartierr/ThreadGuard/releases/download/v1.0.1/ThreadGuard-1.0.1.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v1.0.1](https://github.com/SirrCartierr/ThreadGuard/releases/download/v1.0.1/ThreadGuard-1.0.1.zip) · [Terms & Conditions](TERMS.md) · [Privacy Policy](PRIVACY.md) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
 ## ThreadGuard 1.0.1
 
@@ -141,6 +141,12 @@ The v1.0.1 compatibility check passed in one authenticated desktop Gmail inbox i
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 
 The unchanged v0.2.0 detector flagged **215 of 259 spam messages** and **3 of 511 legitimate messages** in a historical development test. It missed 44 spam messages. The [evaluation notes](training/README.md) explain the data split and limits. These figures do not predict performance on a current Gmail inbox. Always check unexpected messages independently.
+
+## Terms & Conditions
+
+ThreadGuard is free for inboxes you own or have permission to manage. Its suggestions can miss suspicious mail or flag legitimate messages. You decide what to do in Gmail. Keep exported files private because they can include readable message text.
+
+[Read the full Terms & Conditions](TERMS.md) · [How ThreadGuard handles your data](PRIVACY.md)
 
 ## Privacy and permissions
 

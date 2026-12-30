@@ -14,6 +14,8 @@ ThreadGuard processes previews on your device and encrypts its saved workspace i
 
 Requires desktop Gmail for live scans. A scan covers up to 200 loaded conversations. Suggestions can be wrong and cannot authenticate senders or check hidden link destinations.
 
+[Terms & Conditions](https://github.com/SirrCartierr/ThreadGuard/blob/main/TERMS.md) · [Privacy policy](https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md)
+
 ## Privacy fields for review
 
 **Single purpose** — Help users identify and review unwanted or suspicious mail in a Gmail conversation list they choose.

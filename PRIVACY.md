@@ -35,6 +35,8 @@ If you open the privacy policy link, Chrome visits GitHub. If you select **Open 
 
 **Settings → Export local data** downloads a readable JSON file that can contain private messages and codes. Protect it like your mail. **Clear local data** removes the saved extension data without changing Gmail. Delete any exported copies separately.
 
+See the [Terms & Conditions](TERMS.md) for acceptable use and the limits of the extension.
+
 ## Questions
 
 Use the [ThreadGuard issue tracker](https://github.com/SirrCartierr/ThreadGuard/issues) for general questions about this policy. Issues are public. Do not include email content, addresses, screenshots of real mail or exported data.
