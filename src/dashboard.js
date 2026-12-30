@@ -7,7 +7,7 @@ import { createReviewCache, recordReview, setRule } from './review.js';
 import { CATEGORIES, senderKey } from './model.js';
 import { demoMessages } from './demo.js';
 import { loadState, saveState, initialState } from './store.js';
-import { icon, spider } from './icons.js';
+import { icon, spider, webArt } from './icons.js';
 
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,28 +73,6 @@ function renderChrome() {
   const title = pages.find(p => p[0] === page)?.[1] || 'Overview';
   $('#breadcrumb').innerHTML = `<span>Workspace</span><b>/</b><strong>${title}</strong>`;
   $('#mode-badge').innerHTML = `<i></i>${state.mode === 'demo' ? 'Demo workspace' : 'Gmail workspace'}`;
-}
-function webArt() {
-  const cx = 166, cy = 108, count = 22;
-  const point = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  let lines = '';
-  for (let i = 0; i < count; i++) {
-    const [x, y] = point(220, i * Math.PI * 2 / count); lines += `<path d="M${cx} ${cy}L${x} ${y}"/>`;
-  }
-  for (const radius of [35, 44, 54, 67, 82, 101, 123, 148, 176, 207]) {
-    let d = '';
-    for (let i = 0; i <= count; i++) {
-      const [x, y] = point(radius, i * Math.PI * 2 / count);
-      if (!i) d = `M${x} ${y}`;
-      else { const [mx, my] = point(radius * .91, (i - .5) * Math.PI * 2 / count); d += ` Q${mx} ${my} ${x} ${y}`; }
-    }
-    lines += `<path d="${d}Z"/>`;
-    for (let j=0;j<5;j++) {
-      const [x,y] = point(radius, (radius+7*j) * 2*Math.PI / count);
-      lines += `<circle cx="${x}" cy="${y}" r="${j%2 ? 1.3 : .75}" fill="#ff5466"/>`;
-    }
-  }
-  return `<div class="web-art" aria-hidden="true"><svg viewBox="0 0 332 216" class="web-lines" fill="none" stroke="currentColor" stroke-width=".8">${lines}</svg><div class="hero-spider">${spider(94)}</div></div>`;
 }
 function actionButtons() {
   return `${state.mode === 'demo' ? '<a class="button primary" href="preview.html">Try inbox sidebar</a>' : '<button class="button primary" data-action="scan">How to scan</button>'}<button class="button secondary" data-page="inbox" data-queue="pending">Review emails ${icon('arrow', 17)}</button>`;
@@ -167,7 +145,7 @@ function weeklyPanel() {
 function overview() {
   const review = messages.filter(m => m.suggested === 'review').length;
   return `<div class="page-title"><div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Overview</h1></div><span class="date-label">${icon('clock', 16)}${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())}</span></div>
-    <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready for your first scan'}</h2><p>${state.mode === 'demo' ? 'Try the sidebar with sample messages or review the queue here.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse your first list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
+    <section class="hero"><div class="hero-content"><span class="hero-label"><i></i> ${state.mode === 'demo' ? 'DEMO WORKSPACE' : 'LOCAL ANALYSIS'}</span><h2>${review ? review + (review === 1 ? ' email needs review' : ' emails need review') : messages.length ? 'Review complete' : 'Ready to scan'}</h2><p>${state.mode === 'demo' ? 'Try the sidebar with sample messages or review the queue here.' : messages.length ? 'These are results from your latest scan. Your choices only affect ThreadGuard.' : 'Open the extension from your Gmail tab to analyse a list.'}</p><div class="hero-actions">${actionButtons()}</div></div>${webArt()}</section>
     ${securityPanel()}
     ${weeklyPanel()}
     <div class="overview-grid"><section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent emails</h2><p>${state.mode === 'demo' ? 'Sample inbox activity' : 'Most recently scanned'}</p></div><button class="text-button" data-page="inbox">View all ${icon('arrow', 16)}</button></div><div class="mail-list">${messages.slice(0, 6).map(row).join('') || '<p class="empty">Scan Gmail to see messages here.</p>'}</div></section>${mixPanel()}</div>`;
@@ -305,14 +283,14 @@ function learning() {
     <p class="panel-note">The spam detector runs on this device. A separate category model learns from ${SEED_COUNT} English and Malay examples and your reviews. Your corrections stay in this workspace and never retrain the shared detector.</p></section>`;
 }
 function settings() {
-  return `<div class="page-title"><div><div class="eyebrow">WORKSPACE CONTROLS</div><h1>Settings</h1><p>Manage your workspace and local data.</p></div></div>
+  return `<div class="page-title"><div><div class="eyebrow">WORKSPACE CONTROLS</div><h1>Settings</h1><p>Manage your workspace and local data.</p></div><a class="button secondary" href="welcome.html">Quick start</a></div>
     <section class="panel full-panel settings-panel"><h2>Workspace</h2><p>Choose which data to display. Demo and Gmail feedback are stored separately.</p><div class="setting-actions"><button class="button ${state.mode === 'demo' ? 'primary' : 'secondary'}" data-mode="demo">Demo data</button><button class="button ${state.mode === 'live' ? 'primary' : 'secondary'}" data-mode="live" ${isExtension ? '' : 'disabled title="Requires the Chrome extension"'}>Gmail scans</button></div></section>
     <section class="panel full-panel settings-panel"><h2>Weekly insights</h2>
       <p>Keep one summary of your last Gmail scan per day across this Chrome profile. Each summary contains a date and counts only. Older days drop out of view after seven days and are removed on the next scan. Demo charts use sample data.</p>
       <div class="setting-actions"><button data-action="history-toggle" class="button secondary">${state.insightsOff ? 'Enable summaries' : 'Pause summaries'}</button>
       <button data-action="history-clear" class="button danger" ${state.history?.length ? '' : 'disabled'}>Clear summaries</button></div>
     </section>
-    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>ThreadGuard stores scanned senders, subjects, snippets and feedback in local browser storage. Gmail is read only when you request a scan. Only the latest scanned list is retained. Feedback, category rules and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><p><a class="text-button" href="https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy on GitHub</a></p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
+    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>ThreadGuard stores scanned senders, subjects, snippets and feedback in local browser storage. A scan or temporary check reads the loaded Gmail list. Only regular scans save previews. Clearing the latest scan keeps reviews, which can contain message text, plus rules and daily counts. Feedback, category rules and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><p><a class="text-button" href="https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy on GitHub</a></p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button secondary" data-action="clear-scan" ${state.liveMessages.length ? '' : 'disabled'}>Clear latest scan</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
 }
 function render() {
   rebuild(); renderChrome();
@@ -423,9 +401,38 @@ document.addEventListener('click', async event => {
     switch (target.dataset.action) {
       case 'scan': await scan(); break;
       case 'close': $('#review-dialog').close(); break;
+      case 'clear-scan': {
+        const current = state;
+        if (!current.liveMessages.length || !confirm('Clear the latest Gmail previews and remove their badges? Saved reviews may still contain message text. Rules and daily counts will stay.')) break;
+        const next = await loadState();
+        if (next.scanId !== current.scanId || next.lastScan !== current.lastScan) {
+          state = next;
+          render();
+          toast('The scan changed. Check the latest scan before clearing.');
+          break;
+        }
+        next.liveMessages = [];
+        next.lastScan = null;
+        delete next.scanId;
+        delete next.scanTab;
+        await saveState(next);
+        state = next;
+        exactSender = query = '';
+        activeReview = null;
+        render();
+        toast('Latest scan cleared. Reviews and daily counts kept.');
+        break;
+      }
       case 'reset':
         if (confirm('Clear all ThreadGuard scans, summaries, rules, preferences and feedback on this device? Gmail will be unchanged.')) {
-          state = initialState(); await persist(); render(); toast('Local data cleared.');
+          const next = initialState();
+          await saveState(next);
+          state = next;
+          activeReview = null;
+          exactSender = query = '';
+          filter = listFilter = 'all';
+          render();
+          toast('Local data cleared.');
         } break;
       case 'export': {
         const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
@@ -494,6 +501,11 @@ if (isExtension) {
     const next = changes['threadguard.v1']?.newValue;
     if (area !== 'local' || !next || JSON.stringify(next) === JSON.stringify(state)) return;
     $('#review-dialog').close();
+    activeReview = null;
+    if (next.scanId !== state.scanId || next.mode !== state.mode) {
+      exactSender = query = '';
+      filter = listFilter = 'all';
+    }
     state = next;
     render();
   });

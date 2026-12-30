@@ -1,8 +1,8 @@
 # ThreadGuard privacy policy
 
-Effective 28 December 2026 · Version 0.9.0
+Effective 30 December 2026 · Version 1.0.0
 
-ThreadGuard helps you review desktop Gmail conversation lists in Chrome. It runs locally when you request a scan or compatibility check. It does not require a ThreadGuard account.
+ThreadGuard helps you review desktop Gmail conversation lists in Chrome. It runs locally when you request a scan or compatibility check. It does not require a ThreadGuard account. The Quick start page opens on first installation. It reads no mail and offers a sample inbox.
 
 ## What the extension reads
 
@@ -16,7 +16,7 @@ ThreadGuard uses preview text to classify mail, flag possible spam and phishing,
 
 | Information | Retention and controls |
 |---|---|
-| Latest scan | Each successful manual scan replaces the previous list. Storage includes previews, derived identifiers, scan time and information that associates the scan with its browser tab. |
+| Latest scan | Each successful manual scan replaces the previous list. Use **Settings → Clear latest scan** to delete those previews, their scan identifiers and scan time while keeping reviews, rules and daily counts. Storage includes previews, derived identifiers, scan time and information that associates the scan with its browser tab. |
 | Reviews | Up to 1,000 reviews across Demo and Gmail. These can retain sender information, message text, category, decision and review time after the next scan. Re-reviewing a conversation replaces its prior example. Use **Learning → Forget** to remove a review. |
 | Rules and preferences | Sender preferences, category rules, workspace choice and feature settings persist until changed or cleared. Removing a review leaves separate rules intact. |
 | Weekly insights | By default, the last manual scan per local day contributes a date and four counts. The chart covers seven days. Older entries are removed on the next scan with summaries enabled. Pause collection or clear the summaries under **Settings**. |
@@ -27,7 +27,7 @@ Gmail accounts in the same Chrome profile share a scan workspace, learning, send
 
 The extension does not send your mail or reviews to the developer, external AI services, advertisers or analytics providers. It does not sell user data or use it for ads. The extension includes its own model and does not download executable code.
 
-If you select **Open Gmail**, Chrome visits Google without adding any sender or preview information to the link. You decide whether to unsubscribe within Gmail. ThreadGuard cannot send unsubscribe requests or modify your mailbox.
+If you open the privacy policy link, Chrome visits GitHub. If you select **Open Gmail**, Chrome visits Google without adding any sender or preview information to the link. You decide whether to unsubscribe within Gmail. ThreadGuard cannot send unsubscribe requests or modify your mailbox.
 
 **Settings → Export local data** downloads a readable JSON file that can contain private messages and codes. Protect it like your mail. **Clear local data** removes the saved extension data without changing Gmail. Delete any exported copies separately.
 

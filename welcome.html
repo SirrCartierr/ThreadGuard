@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started with ThreadGuard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="preview welcome">
+  <header>
+    <div class="brand"><span class="brand-mark" id="logo"></span><span class="brand-word">Thread<span>Guard</span></span></div>
+    <a href="dashboard.html" class="text-button">Open dashboard <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero intro" aria-labelledby="welcome-title">
+      <div class="hero-content">
+        <div class="hero-label"><i></i> QUICK START</div>
+        <h1 id="welcome-title">What needs your<br>attention?</h1>
+        <p>Spot suspicious requests and recurring offers in Gmail. You choose what to keep. ThreadGuard never moves your mail.</p>
+        <div class="setting-actions">
+          <a id="try" class="button primary" href="preview.html">Try the sample inbox</a>
+          <a class="button secondary" href="#gmail" id="guide-link">Use with Gmail</a>
+        </div>
+      </div>
+      <div id="art" aria-hidden="true"></div>
+    </section>
+    <div class="welcome-heading">
+      <h2 id="gmail" tabindex="-1">Your first Gmail check</h2>
+      <a class="text-button" id="gmail-link" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>
+    </div>
+    <ol class="steps">
+      <li class="panel"><span class="step-icon" data-icon="inbox"></span><h3>Open a list</h3><p>Choose your Gmail inbox or a label. Click the spider in Chrome’s Extensions menu.</p></li>
+      <li class="panel"><span class="step-icon" data-icon="scan"></span><h3>Try it without saving</h3><p>Select <strong>Test Gmail compatibility</strong> to check the layout. The test removes its badges and saves no previews.</p></li>
+      <li class="panel"><span class="step-icon" data-icon="shield"></span><h3>Review a preview</h3><p>Select <strong>Scan this Gmail tab</strong> to save up to 200 previews. Click a badge to see the reason before choosing Keep or Unwanted.</p></li>
+    </ol>
+    <details class="panel" id="local-info">
+      <summary><span data-icon="lock"></span> What stays on my device?</summary>
+      <p>A saved scan replaces the previous list. Sender names, addresses, subjects, snippets and read status may include sensitive information. Reviews can retain text after a scan is cleared. Gmail accounts in this Chrome profile share the same local workspace.</p>
+      <p>Use <a href="dashboard.html#settings">Settings</a> to remove scans, pause daily counts or clear everything. Sample reviews stay separate. Predictions can be wrong. Check unexpected requests independently.</p>
+    </details>
+  </main>
+  <script type="module" src="src/welcome.js"></script>
+</body>
+</html>

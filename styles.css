@@ -298,3 +298,48 @@ option{background:#1e1923}
 .popup #diagnostic[data-status="pass"]{background:linear-gradient(135deg,#39cd9c1a,#ffffff08);border-color:#5fdbb84d}
 .popup #diagnostic[data-status="partial"]{background:linear-gradient(135deg,#f5a85a1a,#ffffff08);border-color:#f5a85a55}
 .popup #diagnostic::first-line{font-weight:650;color:white}
+
+/* First-run guide */
+.welcome>header,.welcome main{width:min(1040px,90%);margin:0 auto}
+.welcome>header,.welcome-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.welcome>header{padding:8px 0}
+.welcome .brand{padding:0}
+.welcome main{padding-bottom:36px}
+.welcome .intro{padding:clamp(26px,4vw,48px)}
+.welcome h1{font-size:clamp(36px,4.4vw,60px);letter-spacing:-.055em;line-height:1.02;margin:15px 0}
+.welcome p{line-height:1.6;margin:0}
+.welcome .hero p{font-size:15px;max-width:455px}
+.welcome .web-art{width:55%;left:77%}
+.welcome .hero-spider svg{width:124px;height:124px}
+.welcome-heading{margin:29px 2px 15px}
+.welcome h2{font-size:21px}
+.welcome h2:focus{outline:none}
+.welcome .steps{list-style:none;counter-reset:step;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 16px}
+.steps li{counter-increment:step;position:relative;padding:22px}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;right:22px;top:24px;color:#c9b5c4;font:500 13px var(--mono)}
+.step-icon{display:grid;place-items:center;height:38px;width:38px;border-radius:13px;background:#ff60751a;color:#ff8599;box-shadow:inset 0 1px #ffffff22}
+.steps h3{font-size:17px;margin:14px 0 6px;letter-spacing:-.4px}
+.steps p,.welcome details p{font-size:13px}
+.steps strong{color:#f5eaf4;font-weight:550}
+.welcome details{border-radius:18px}
+.welcome summary{display:flex;align-items:center;gap:10px;padding:17px 22px;cursor:pointer;font-weight:550}
+.welcome summary::after{content:'+';margin-left:auto;font-size:18px}
+.welcome details[open] summary::after{content:'−'}
+.welcome details p{padding:0 22px 16px;max-width:900px}
+.welcome details a,.welcome summary span{color:#ff879a}
+.settings-panel button:disabled{cursor:default}
+@media(max-width:800px){
+ .welcome .steps{grid-template-columns:1fr}
+ .welcome .hero-content{width:80%}
+ .welcome .web-art{opacity:.28;left:90%}
+ .welcome .hero-spider svg{width:80px;height:80px}
+}
+@media(max-width:560px){
+ .welcome .brand-word{font-size:17px}
+ .welcome .brand{gap:6px}
+ .welcome .intro{padding:25px 20px}
+ .welcome .hero-content{width:100%}
+ .welcome .web-art{top:16%;opacity:.16}
+ .welcome .setting-actions .button{width:100%}
+ .welcome-heading{align-items:start}
+}

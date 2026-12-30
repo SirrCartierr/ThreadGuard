@@ -5,6 +5,11 @@ import { mountPanel } from './panel.js';
 import { panelCSS } from './panel-style.js';
 import { CATEGORIES } from './model.js';
 
+// A fresh install opens only bundled instructions. Updates leave tabs alone.
+chrome.runtime.onInstalled?.addListener(({reason}) => {
+  if (reason === 'install') return chrome.tabs.create({url:chrome.runtime.getURL('welcome.html')});
+});
+
 const gmail = url => url?.startsWith('https://mail.google.com/mail/');
 
 async function scanGmail(check = false) {

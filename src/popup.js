@@ -20,7 +20,7 @@ async function renderPopup() {
   const demo = state.mode === 'demo';
   const rows = reviewRows(state,state.mode,demo ? demoMessages() : state.liveMessages);
   const pending = rows.filter(m => m.suggested === 'review').length;
-  el('mode').textContent = demo ? 'DEMO INBOX' : 'LATEST GMAIL SCAN';
+  el('mode').textContent = demo ? 'DEMO INBOX' : rows.length ? 'LATEST GMAIL SCAN' : 'NO SAVED SCAN';
   el('count').textContent = pending;
   el('summary').textContent = rows.length + ' analysed · ' + rows.filter(m => m.alert).length + ' potential spam';
   const count = rows.filter(m => m.warnings.length).length;

@@ -2,9 +2,19 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v0.9.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v0.9.0/ThreadGuard-0.9.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v1.0.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v1.0.0/ThreadGuard-1.0.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## What’s new in v0.9.0
+## ThreadGuard 1.0.0
+
+**Quick start** opens on first install. Explore ten sample messages, try the sidebar or follow the steps for a temporary Gmail check. You can reopen the guide from the popup or Settings. Updating the extension leaves your tabs alone.
+
+**Settings → Clear latest scan** removes saved Gmail previews and dismisses their badges. Your existing reviews, rules and weekly counts stay in place. Reviews can retain message text. Use **Learning → Forget** to remove individual examples or **Settings → Clear local data** to reset the workspace.
+
+![ThreadGuard demo overview](store/overview.png)
+
+[Quick start](store/welcome.png) · [Email review](store/inbox.png) · [Subscriptions](store/subscriptions.png)
+
+## Search and performance
 
 **Find a correction** in Learning by subject, sender address or category. Results show the newest 25 first. Use **Older** and **Newer** to move through the list, or **Forget** to remove one review and its training example. Search stays in the dashboard and clears when you change workspaces.
 
@@ -12,7 +22,7 @@
 
 **Test Gmail compatibility** can now retry twice when Gmail is still loading or replacing rows. The popup shows the attempt number after a retry and suggests what to do if the layout check is incomplete. A change of active tab or Gmail URL cancels the retry. A regular saved scan still runs once.
 
-The [store listing draft and promotional artwork](store/README.md) are available for review. Install the GitHub build as an unpacked extension using the steps below.
+The [store listing and promotional artwork](store/README.md) are available for review. Install the GitHub build as an unpacked extension using the steps below.
 
 ## Weekly insights and subscriptions
 
@@ -24,7 +34,7 @@ The [store listing draft and promotional artwork](store/README.md) are available
 
 **Settings → Weekly insights** lets you pause or clear the daily counts independently of reviews and the latest scan. A temporary compatibility check never updates this history.
 
-[Privacy policy](PRIVACY.md) · [Chrome Web Store submission draft](store/README.md)
+[Privacy policy](PRIVACY.md) · [Chrome Web Store materials](store/README.md)
 
 ## Personal matching
 
@@ -105,7 +115,7 @@ The diagnostic processes previews in memory, returns counts and checks to the po
 
 The sidebar follows the last manually scanned list. Navigating away, reusing rows or scanning another tab can dismiss the overlay. Scan again to include new mail or another label. If Gmail changes its layout, some badges may be unavailable. Use **Review emails** for the last successful scan.
 
-This is an unpacked Chrome prototype. A Chrome Web Store listing and other browser builds are outside this release.
+The GitHub ZIP is an unpacked Chrome extension. Chrome Web Store review and distribution are separate. This release targets desktop Chrome.
 
 ## How it works
 
@@ -122,9 +132,9 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
-The v0.9.0 suite includes 60 automated checks covering delayed Gmail rows, tab and account changes, saved data, dashboard updates, searching 1,000 reviews, daily summaries and sender safeguards. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
+The v1.0.0 suite includes 64 automated checks covering the install guide, selective scan deletion, delayed Gmail rows, tab and account changes, saved data, dashboard updates, searching 1,000 reviews, daily summaries and sender safeguards. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
 
-The v0.9.0 compatibility check passed twice on the first attempt in one authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
+The v1.0.0 compatibility check passed in one authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 

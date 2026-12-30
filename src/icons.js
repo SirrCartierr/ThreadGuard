@@ -28,3 +28,26 @@ export function spider(size = 40) {
     <path fill="#22070e" d="m50 18 5 13-5 10-5-10Zm-8 36 6 3v4l-5-3Zm16 0-6 3v4l5-3Z"/>
   </svg>`;
 }
+
+export function webArt() {
+  const cx = 166, cy = 108, count = 22;
+  const point = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  let lines = '';
+  for (let i = 0; i < count; i++) {
+    const [x, y] = point(220, i * Math.PI * 2 / count); lines += `<path d="M${cx} ${cy}L${x} ${y}"/>`;
+  }
+  for (const radius of [35, 44, 54, 67, 82, 101, 123, 148, 176, 207]) {
+    let d = '';
+    for (let i = 0; i <= count; i++) {
+      const [x, y] = point(radius, i * Math.PI * 2 / count);
+      if (!i) d = `M${x} ${y}`;
+      else { const [mx, my] = point(radius * .91, (i - .5) * Math.PI * 2 / count); d += ` Q${mx} ${my} ${x} ${y}`; }
+    }
+    lines += `<path d="${d}Z"/>`;
+    for (let j=0;j<5;j++) {
+      const [x,y] = point(radius, (radius+7*j) * 2*Math.PI / count);
+      lines += `<circle cx="${x}" cy="${y}" r="${j%2 ? 1.3 : .75}" fill="#ff5466"/>`;
+    }
+  }
+  return `<div class="web-art" aria-hidden="true"><svg viewBox="0 0 332 216" class="web-lines" fill="none" stroke="currentColor" stroke-width=".8">${lines}</svg><div class="hero-spider">${spider(94)}</div></div>`;
+}
