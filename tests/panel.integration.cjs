@@ -1,3 +1,4 @@
+require('fake-indexeddb/auto');
 // Optional DOM integration checks. See README for the test-only dependency.
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -31,12 +32,15 @@ async function fixture(t) {
   const source = readFileSync('src/gmail.js','utf8');
   let onMessage;
   let saved = {};
+  let decoded, lastRequest;
+  const {unseal}=await import('../src/vault.js');
   const sender = {url,tab:{id:21},frameId:0};
-  const send = (msg,from=sender) => new Promise(resolve => onMessage(msg,from,resolve));
+  const send = (msg,from=sender) => lastRequest = new Promise(resolve => onMessage(msg,from,resolve));
   w.chrome = global.chrome = {
     storage:{
       local:{get:async()=>structuredClone(saved),set:async data=>{
         saved = structuredClone(data);
+        decoded = await unseal(saved['threadguard.v1']);
         for(const listener of listeners) listener({'threadguard.v1':{newValue:saved['threadguard.v1']}},'local');
       }},
       onChanged:{addListener:fn=>listeners.add(fn),removeListener:fn=>listeners.delete(fn)}
@@ -57,7 +61,7 @@ async function fixture(t) {
   const result = await scan();
   assert.equal(result.ok,true,result.error);
   assert.equal(result.mounted,true);
-  return {w,scan,send,sender,listeners,state:()=>saved['threadguard.v1'],
+  return {w,scan,send,sender,listeners,state:()=>decoded,settle:async()=>{await lastRequest; await new Promise(resolve=>setImmediate(resolve));},
     ui:()=>roots.get(w.document.body.lastElementChild),
     badge:i=>roots.get(w.document.querySelectorAll('.bog')[i].previousSibling)?.querySelector('button')};
 }
@@ -82,7 +86,7 @@ test('badges, quick filters, preview, decision and cleanup operate on the same s
   assert.match(one('h2').textContent,/Midnight/);
   one('select').value='other';
   one('.filter').click();
-  await new Promise(resolve=>setImmediate(resolve));
+  await f.settle();
   assert.equal(f.state().feedback[0].category,'other');
   assert.equal(f.state().feedback[0].mode,'live');
   assert.equal(f.badge(0).textContent,'Unwanted');
@@ -151,7 +155,7 @@ test('the Gmail sidebar can save a scoped rule and reset the checkbox on categor
   select.dispatchEvent(new f.w.Event('change'));
   one('.remember input').click();
   one('.filter').click();
-  await new Promise(resolve=>setImmediate(resolve));
+  await f.settle();
   assert.deepEqual(f.state().rules.live, [{sender:'test@example.org',category:'promotional',decision:'filter'}]);
   assert.equal(f.badge(4).textContent, 'Unwanted');
   assert.equal(f.badge(5).textContent, 'Transactional');
@@ -174,7 +178,7 @@ test('a non-spam sender mismatch appears in Alerts and stays visible after a one
   assert.equal(one('.risk-card a'),null);
   assert.equal(one('.remember').hidden,true);
   one('.keep').click();
-  await new Promise(resolve=>setImmediate(resolve));
+  await f.settle();
   assert.equal(f.state().feedback[0].decision,'keep');
   assert.equal(f.badge(0).textContent,'Phishing risk');
 });
@@ -184,7 +188,7 @@ test('personal matches appear in Gmail Alerts with an explanation and no automat
   for (const i of [0,4]) {
     f.badge(i).click();
     f.ui().querySelector('.filter').click();
-    await new Promise(resolve=>setImmediate(resolve));
+    await f.settle();
   }
   assert.equal(f.badge(8).textContent,'Personal match');
   f.ui().querySelectorAll('.tab')[2].click();

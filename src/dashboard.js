@@ -14,7 +14,12 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const labels = { important: 'Important', transactional: 'Transactional', promotional: 'Promotional', social: 'Social', spam: 'Spam', other: 'Other' };
 const colors = { important: '#53c7a0', transactional: '#72a6f7', promotional: '#f5a85a', social: '#ae91f7', spam: '#f45167', other: '#777e92' };
 const pages = [ ['overview', 'Overview', 'overview'], ['inbox', 'Email review', 'inbox'], ['subscriptions', 'Subscriptions', 'repeat'], ['learning', 'Learning', 'brain'], ['settings', 'Settings', 'settings'] ];
-let state = await loadState();
+let state;
+try { state = await loadState(); }
+catch (error) {
+  $('#main').textContent = error.message;
+  throw error;
+}
 const route = location.hash.slice(1);
 const queues = {
   review: {label:'Needs review', test:m => m.suggested === 'review'},
@@ -290,7 +295,7 @@ function settings() {
       <div class="setting-actions"><button data-action="history-toggle" class="button secondary">${state.insightsOff ? 'Enable summaries' : 'Pause summaries'}</button>
       <button data-action="history-clear" class="button danger" ${state.history?.length ? '' : 'disabled'}>Clear summaries</button></div>
     </section>
-    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>ThreadGuard stores scanned senders, subjects, snippets and feedback in local browser storage. A scan or temporary check reads the loaded Gmail list. Only regular scans save previews. Clearing the latest scan keeps reviews, which can contain message text, plus rules and daily counts. Feedback, category rules and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><p><a class="text-button" href="https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy on GitHub</a></p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button secondary" data-action="clear-scan" ${state.liveMessages.length ? '' : 'disabled'}>Clear latest scan</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
+    <section class="panel full-panel settings-panel"><h2>Privacy and storage</h2><p>The extension encrypts scanned senders, subjects, snippets and feedback in this Chrome profile. Anyone using the profile can still view them. A scan or temporary check reads the loaded Gmail list. Only regular scans save previews. Clearing the latest scan keeps reviews, which can contain message text, plus rules and daily counts. Feedback, category rules and sender preferences apply across Gmail accounts in this Chrome profile. Exports contain readable message details. Clearing local data leaves Gmail unchanged.</p><p><a class="text-button" href="https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy on GitHub</a></p><div class="setting-actions"><button class="button secondary" data-action="export">${icon('external', 17)}Export local data</button><button class="button secondary" data-action="clear-scan" ${state.liveMessages.length ? '' : 'disabled'}>Clear latest scan</button><button class="button danger" data-action="reset">Clear local data</button></div></section>`;
 }
 function render() {
   rebuild(); renderChrome();
@@ -497,9 +502,14 @@ document.addEventListener('submit', async event => {
 render();
 
 if (isExtension) {
-  chrome.storage.onChanged.addListener((changes, area) => {
-    const next = changes['threadguard.v1']?.newValue;
-    if (area !== 'local' || !next || JSON.stringify(next) === JSON.stringify(state)) return;
+  let revision = 0;
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== 'local' || !changes['threadguard.v1']) return;
+    const current = ++revision;
+    let next;
+    try { next = await loadState(); }
+    catch (error) { toast(error.message); return; }
+    if (current !== revision || JSON.stringify(next) === JSON.stringify(state)) return;
     $('#review-dialog').close();
     activeReview = null;
     if (next.scanId !== state.scanId || next.mode !== state.mode) {

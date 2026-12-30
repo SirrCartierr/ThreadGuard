@@ -1,5 +1,5 @@
 import { recordSnapshot } from './insights.js';
-import { loadState, saveState } from './store.js';
+import { loadState, saveState, migrateStorage } from './store.js';
 import { annotations, recordReview } from './review.js';
 import { mountPanel } from './panel.js';
 import { panelCSS } from './panel-style.js';
@@ -7,6 +7,7 @@ import { CATEGORIES } from './model.js';
 
 // A fresh install opens only bundled instructions. Updates leave tabs alone.
 chrome.runtime.onInstalled?.addListener(({reason}) => {
+  if (reason === 'update' && chrome.storage?.local) return migrateStorage();
   if (reason === 'install') return chrome.tabs.create({url:chrome.runtime.getURL('welcome.html')});
 });
 

@@ -45,7 +45,11 @@ el('scan').onclick = async () => {
   } catch (e) { el('note').textContent = e.message; }
   finally { el('check').disabled = el('scan').disabled = false; }
 };
-await renderPopup();
+try { await renderPopup(); }
+catch (error) {
+  el('note').textContent = error.message;
+  el('scan').disabled = el('check').disabled = true;
+}
 
 el('check').onclick = async () => {
   const output = el('diagnostic');

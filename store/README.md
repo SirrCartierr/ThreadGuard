@@ -1,4 +1,4 @@
-# Chrome Web Store materials for ThreadGuard 1.0.0
+# Chrome Web Store materials for ThreadGuard 1.0.1
 
 Publisher **SirrCartierr** · English · Free · Public distribution
 
@@ -10,7 +10,7 @@ Review a Gmail inbox or label without opening every message. Click ThreadGuard t
 
 Mark a preview Keep or Unwanted to teach ThreadGuard your preferences. You can apply a choice to promotions from one address while keeping its receipts eligible for separate review. Try the sample inbox first, or use the temporary compatibility check to test your Gmail layout without saving previews.
 
-ThreadGuard processes previews on your device. It never moves messages, clicks links in mail or unsubscribes for you. The latest regular scan and reviews can include sensitive text. Use Settings to clear the last scan or pause daily counts. Saved reviews can retain text until you forget them in Learning or clear all local data.
+ThreadGuard processes previews on your device and encrypts its saved workspace in your Chrome profile. It never moves messages, clicks links in mail or unsubscribes for you. The latest regular scan and reviews can include sensitive text. Use Settings to clear the last scan or pause daily counts. Saved reviews can retain text until you forget them in Learning or clear all local data.
 
 Requires desktop Gmail for live scans. A scan covers up to 200 loaded conversations. Suggestions can be wrong and cannot authenticate senders or check hidden link destinations.
 
@@ -22,7 +22,7 @@ Requires desktop Gmail for live scans. A scan covers up to 200 loaded conversati
 |---|---|
 | activeTab | Access the selected tab after the user invokes ThreadGuard, check for a Gmail list and scope the requested scan to that tab. |
 | scripting | Run the bundled preview reader and temporary review interface in the selected Gmail tab. |
-| storage | Save the latest scan, local feedback, rules, settings and daily counts. |
+| storage | Save the encrypted workspace with the last manual scan, local feedback, rules, settings and daily counts. |
 
 - [Privacy policy](https://github.com/SirrCartierr/ThreadGuard/blob/main/PRIVACY.md)
 - [Support](https://github.com/SirrCartierr/ThreadGuard/issues)
@@ -46,7 +46,7 @@ Both PNGs use the extension’s spider mark and a generated web background. They
 
 ## Demo screenshots
 
-All four views were rendered in Chrome from the packaged interface at 1280 × 800 using the built-in demo data. No live Gmail screenshots are included.
+All four views were rendered in Chrome from the 1.0.0 interface at 1280 × 800 using the built-in demo data. No live Gmail screenshots are included.
 
 [Overview](overview.png) · [Email review](inbox.png) · [Subscriptions](subscriptions.png) · [Quick start](welcome.png)
 

@@ -1,5 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+require('fake-indexeddb/auto');
+const test = require('node:test');
+const assert = require('node:assert/strict');
 
 async function worker(t, {extract, mount, changeTab} = {}) {
   let handle;
@@ -74,4 +75,32 @@ test('a regular scan is saved exactly once even if the overlay cannot mount', as
   const result = await send('THREADGUARD_SCAN');
   assert.equal(result.mounted,false);
   assert.deepEqual(calls,{queries:1,reads:1,panels:1,writes:1});
+});
+
+test('service worker limits scans to the active Gmail tab and preserves the last scan on error', async () => {
+  const {demoMessages} = await import('../src/demo.js');
+  const {loadState} = await import('../src/store.js');
+  const mail = demoMessages();
+  let handler, saved, injections=0, url='https://example.org/', rows=mail;
+  globalThis.chrome = {
+    runtime:{onMessage:{addListener:fn=>{handler=fn}}},
+    tabs:{query:async options=>{assert.deepEqual(options,{active:true,currentWindow:true});return [{id:15,url}]}},
+    scripting:{executeScript:async options=>{assert.equal(options.target.tabId,15);injections++;return [{result:{messages:rows}}]}},
+    storage:{local:{get:async()=>structuredClone(saved||{}),set:async data=>{saved=structuredClone(data)}}}
+  };
+  try {
+    await import('../src/background.js');
+    const scan = ()=>new Promise(resolve=>handler({type:'THREADGUARD_SCAN'}, {}, resolve));
+    assert.equal((await scan()).ok,false);
+    assert.equal(injections,0);
+    url='https://mail.google.com/mail/u/0/#inbox';
+    assert.equal((await scan()).count,10);
+    assert.equal((await loadState()).mode,'live');
+    rows=[];
+    assert.equal((await scan()).ok,false);
+    assert.equal((await loadState()).liveMessages.length,10);
+    rows=[mail[1],mail[1]];
+    assert.equal((await scan()).count,1);
+    assert.equal((await loadState()).liveMessages.length,1);
+  } finally {delete globalThis.chrome}
 });

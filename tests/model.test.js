@@ -53,27 +53,3 @@ test('manifest assets exist and there is no persistent host access', () => {
   assert.ok(m.permissions.includes('activeTab'));
   for (const file of [m.action.default_popup, ...Object.values(m.icons),m.background.service_worker]) assert.ok(existsSync(file),file);
 });
-test('service worker limits scans to the active Gmail tab and preserves the last scan on error', async () => {
-  let handler, saved, injections=0, url='https://example.org/', rows=mail;
-  globalThis.chrome = {
-    runtime:{onMessage:{addListener:fn=>{handler=fn}}},
-    tabs:{query:async options=>{assert.deepEqual(options,{active:true,currentWindow:true});return [{id:15,url}]}},
-    scripting:{executeScript:async options=>{assert.equal(options.target.tabId,15);injections++;return [{result:{messages:rows}}]}},
-    storage:{local:{get:async()=>structuredClone(saved||{}),set:async data=>{saved=structuredClone(data)}}}
-  };
-  try {
-    await import('../src/background.js');
-    const scan = ()=>new Promise(resolve=>handler({type:'THREADGUARD_SCAN'}, {}, resolve));
-    assert.equal((await scan()).ok,false);
-    assert.equal(injections,0);
-    url='https://mail.google.com/mail/u/0/#inbox';
-    assert.equal((await scan()).count,10);
-    assert.equal(saved['threadguard.v1'].mode,'live');
-    rows=[];
-    assert.equal((await scan()).ok,false);
-    assert.equal(saved['threadguard.v1'].liveMessages.length,10);
-    rows=[mail[1],mail[1]];
-    assert.equal((await scan()).count,1);
-    assert.equal(saved['threadguard.v1'].liveMessages.length,1);
-  } finally {delete globalThis.chrome}
-});

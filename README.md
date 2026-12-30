@@ -2,9 +2,11 @@
 
 **A private Gmail review assistant for Chrome.** ThreadGuard flags possible phishing and spam, groups recurring promotions and learns which messages you want to keep. It runs locally when you click the spider in your toolbar.
 
-[Download v1.0.0](https://github.com/SirrCartierr/ThreadGuard/releases/download/v1.0.0/ThreadGuard-1.0.0.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
+[Download v1.0.1](https://github.com/SirrCartierr/ThreadGuard/releases/download/v1.0.1/ThreadGuard-1.0.1.zip) · [Model evaluation](training/README.md) · [Report a problem](https://github.com/SirrCartierr/ThreadGuard/issues)
 
-## ThreadGuard 1.0.0
+## ThreadGuard 1.0.1
+
+**Encrypted local storage** uses Web Crypto AES-256-GCM for the extension workspace. Updates convert existing saved entries in place. The key stays in the same Chrome profile. Anyone using the unlocked profile can still see previews in ThreadGuard. JSON exports are readable and need separate protection.
 
 **Quick start** opens on first install. Explore ten sample messages, try the sidebar or follow the steps for a temporary Gmail check. You can reopen the guide from the popup or Settings. Updating the extension leaves your tabs alone.
 
@@ -132,9 +134,9 @@ For example, you can mark a shop’s promotions as unwanted and keep its receipt
 
 ## What we tested
 
-The v1.0.0 suite includes 64 automated checks covering the install guide, selective scan deletion, delayed Gmail rows, tab and account changes, saved data, dashboard updates, searching 1,000 reviews, daily summaries and sender safeguards. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
+The v1.0.1 suite includes 69 automated checks covering encrypted storage, upgrades, the install guide, selective scan deletion, delayed Gmail rows, tab and account changes, saved data, dashboard updates, searching 1,000 reviews, daily summaries and sender safeguards. With personal matching enabled, four synthetic English and Malay campaign variants changed from keep suggestions to review. None of eight controls triggered personal matching. These examples check specific behaviours. Real-world accuracy is unknown.
 
-The v1.0.0 compatibility check passed in one authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
+The v1.0.1 compatibility check passed in one authenticated desktop Gmail inbox in Chrome on macOS. It verified row extraction, read-status marker coverage, badge layout, toolbar, sidebar, quick filters, preview inspection and cleanup. The test saved no scan. Phishing signals, changes to flagged previews, rule creation, editing and removal, mixed-language examples, stale tabs and bulk preference actions were tested with synthetic data.
 
 This result covers one Gmail layout. It does not establish compatibility with every language, density, account type or browser. The check tests the interface, not the correctness of individual predictions.
 
@@ -161,9 +163,9 @@ To try the sample dashboard in a browser, run `python3 -m http.server 8817 --bin
 
 ### Optional integration checks
 
-The DOM tests use simulated Gmail rows and a mock Chrome service worker. They cover review actions, filters, stale scans, cross-tab checks and cleanup. The compatibility test also checks that an existing scan and its reviews survive a diagnostic run unchanged. Install jsdom for these development checks only.
+The DOM tests use simulated Gmail rows and a mock Chrome service worker. They cover review actions, filters, stale scans, cross-tab checks and cleanup. The compatibility test also checks that an existing scan and its reviews survive a diagnostic run unchanged. Install jsdom and fake-indexeddb for these development checks only.
 
 ```sh
-npm install --no-save --package-lock=false --ignore-scripts jsdom@26.1.0
+npm install --no-save --package-lock=false --ignore-scripts jsdom@26.1.0 fake-indexeddb@6.2.4
 node --test tests/*.test.js tests/*.integration.cjs
 ```
